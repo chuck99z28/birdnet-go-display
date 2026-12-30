@@ -54,6 +54,9 @@ def test_static_assets_are_served(client: TestClient) -> None:
     script = js.text
     assert 'class="stats"' in script
     assert "Conf " in script
+    assert "visibleSource" in script
+    assert 'text.toLowerCase() === "unknown source"' in script
+    assert "escapeHtml(card.source_label)" not in script
 
 
 def test_display_api_and_demo_media(client: TestClient) -> None:

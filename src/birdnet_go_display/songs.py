@@ -15,7 +15,8 @@ import httpx
 
 from birdnet_go_display.licenses import is_allowed_license, license_label
 
-USER_AGENT = "birdnet-go-display/0.2 (reference-song fetcher)"
+# Same Wikimedia-compliant token as photos.py; hyphenated "birdnet-go-display/" is 403.
+USER_AGENT = "birdnet_go_display/0.2 (https://github.com/chuck99z28/birdnet-go-display)"
 XC_ENDPOINT = "https://xeno-canto.org/api/3/recordings"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 
@@ -171,10 +172,12 @@ def fetch_commons(
                 "format": "json",
                 "generator": "search",
                 "gsrsearch": f"{scientific_name} filetype:audio",
+                "gsrnamespace": 6,
                 "gsrlimit": 12,
                 "prop": "imageinfo",
                 "iiprop": "url|extmetadata|mime",
             },
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
         )
         if response.status_code >= 400:
             return []

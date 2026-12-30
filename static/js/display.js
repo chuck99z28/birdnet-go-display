@@ -96,6 +96,12 @@
     return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   }
 
+  function visibleSource(label) {
+    var text = String(label || "").trim();
+    if (!text || text.toLowerCase() === "unknown source") return "";
+    return text;
+  }
+
   function cardHtml(card, clock24) {
     var highlight = card.highlight || "";
     var tags = [];
@@ -107,6 +113,7 @@
     if (snapshot && snapshot.call_type_enabled && card.call_type) {
       tags.push('<span class="tag">' + escapeHtml(card.call_type) + "</span>");
     }
+    var source = visibleSource(card.source_label);
     return (
       '<article class="bird-card ' + highlight + '" data-id="' + escapeHtml(card.detection_id) +
       '" data-sci="' + escapeHtml(card.scientific_name) + '">' +
@@ -121,8 +128,8 @@
       '<div class="stats">' +
       "<span>Today " + card.today_count + " · All " + card.all_time_count + "</span>" +
       "<span>Conf " + Math.round((card.confidence || 0) * 100) + "%</span>" +
-      "<span>" + formatStamp(card.timestamp, clock24) + " · " +
-      escapeHtml(card.source_label) + "</span>" +
+      "<span>" + formatStamp(card.timestamp, clock24) +
+      (source ? " · " + escapeHtml(source) : "") + "</span>" +
       "<span>Since " + escapeHtml(formatSince(card.first_seen)) + "</span>" +
       "</div>" +
       "</div></article>"
@@ -289,8 +296,10 @@
     els.overlayName.textContent = card.common_name;
     els.overlaySci.textContent = card.scientific_name;
     var clock24 = snapshot && snapshot.layout && snapshot.layout.clock_24h;
+    var overlaySource = visibleSource(card.source_label);
     els.overlayMeta.textContent =
-      card.source_label + " · Conf " + Math.round(card.confidence * 100) + "% · " +
+      (overlaySource ? overlaySource + " · " : "") +
+      "Conf " + Math.round(card.confidence * 100) + "% · " +
       formatStamp(card.timestamp, clock24) + " · Today " + card.today_count +
       " · All " + card.all_time_count + " · First " + card.first_seen +
       (card.call_type ? " · " + card.call_type : "");
