@@ -33,3 +33,15 @@ def client(isolated_env: Path) -> Iterator[TestClient]:
     app = create_app(config)
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def live_client(isolated_env: Path) -> Iterator[TestClient]:
+    config = with_overrides(
+        load_config(),
+        demo_mode=False,
+        birdnet_url="http://127.0.0.1:9",
+    )
+    app = create_app(config)
+    with TestClient(app) as test_client:
+        yield test_client

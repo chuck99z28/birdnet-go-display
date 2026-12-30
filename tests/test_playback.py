@@ -75,3 +75,42 @@ def test_queue_respects_gap_and_quiet_hours() -> None:
     )
     assert quiet is None
     assert scheduler.in_quiet_hours("22:00", "07:00", night) is True
+
+
+def test_missing_clip_is_not_played() -> None:
+    scheduler = PlaybackScheduler()
+    noon = datetime(2026, 12, 30, 12, 0, tzinfo=UTC)
+    scheduler.enqueue(
+        "Bubo virginianus", "Great Horned Owl", max_queue=4, cooldown_seconds=10, now=noon
+    )
+    playing = scheduler.tick(
+        gap_seconds=8,
+        max_seconds=20,
+        quiet_start="22:00",
+        quiet_end="07:00",
+        pick_clip=lambda _name: None,
+        now=noon,
+    )
+    assert playing is None
+    assert scheduler.current is None
+    assert scheduler.snapshot()["playing"] is None
+
+
+def test_drop_current_clears_missing_song() -> None:
+    scheduler = PlaybackScheduler()
+    noon = datetime(2026, 12, 30, 12, 0, tzinfo=UTC)
+    scheduler.enqueue(
+        "Poecile atricapillus", "Chickadee", max_queue=4, cooldown_seconds=10, now=noon
+    )
+    playing = scheduler.tick(
+        gap_seconds=8,
+        max_seconds=20,
+        quiet_start="22:00",
+        quiet_end="07:00",
+        pick_clip=lambda _name: _clip("chickadee"),
+        now=noon,
+    )
+    assert playing is not None
+    scheduler.drop_current(noon)
+    assert scheduler.current is None
+    assert scheduler.snapshot()["playing"] is None

@@ -13,6 +13,13 @@ def test_display_route_renders_live_shell(client: TestClient) -> None:
     assert "Sound off" in body
     assert "heard" not in body.lower()
     assert "static/js/display.js" in body
+    assert 'id="overlay-clip-status"' in body
+    assert 'aria-label="Admin settings"' in body
+    assert "⚙" in body
+    admin = client.get("/admin")
+    assert "Bird Tile Size" in admin.text
+    assert 'id="tile_size"' in admin.text
+    assert 'id="max_recent_cards"' in admin.text
 
 
 def test_admin_route_renders_settings(client: TestClient) -> None:
@@ -48,6 +55,7 @@ def test_display_api_and_demo_media(client: TestClient) -> None:
     photo = client.get("/api/photos/Bubo virginianus")
     assert photo.status_code == 200
     clip = client.get("/api/clips/demo-1")
-    assert clip.status_code == 200
+    assert clip.status_code == 404
+    assert clip.json() == {"detail": "No clip"}
     spec = client.get("/api/spectrograms/demo-1")
     assert spec.status_code == 200

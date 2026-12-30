@@ -106,6 +106,11 @@ class PlaybackScheduler:
         self.last_played_species[item.scientific_name] = current
         return item
 
+    def drop_current(self, now: datetime | None = None) -> None:
+        if self.current is None:
+            return
+        self._finish_current(now or utcnow())
+
     def pause_for_detection_clip(self) -> None:
         self.paused_for_clip = True
 
