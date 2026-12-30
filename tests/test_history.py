@@ -80,6 +80,7 @@ def test_live_cards_without_summary_are_not_marked_new(isolated_env: Path) -> No
     card = snapshot["recent"][0]
     assert card["is_new"] is False
     assert card["is_rare"] is False
+    assert snapshot["title"] == "birdnet-go-display"
 
 
 def test_live_cards_use_species_summary_for_new_and_rare(isolated_env: Path) -> None:
@@ -117,17 +118,18 @@ def test_live_cards_use_species_summary_for_new_and_rare(isolated_env: Path) -> 
         today=today,
     )
     snapshot = engine.snapshot()
-    recent_names = {card["scientific_name"] for card in snapshot["recent"]}
-    special = {card["scientific_name"]: card for card in snapshot["special"]}
-    assert "Spinus tristis" in recent_names
-    assert special["Bubo virginianus"]["is_new"] is True
-    assert special["Haliaeetus leucocephalus"]["is_rare"] is True
-    goldfinch = next(
-        card for card in snapshot["recent"] if card["scientific_name"] == "Spinus tristis"
-    )
+    recent = {card["scientific_name"]: card for card in snapshot["recent"]}
+    recent_names = [card["scientific_name"] for card in snapshot["recent"]]
+    assert set(recent_names[:2]) == {"Bubo virginianus", "Haliaeetus leucocephalus"}
+    assert recent["Bubo virginianus"]["is_new"] is True
+    assert recent["Haliaeetus leucocephalus"]["is_rare"] is True
+    assert recent_names.count("Bubo virginianus") == 1
+    assert recent_names.count("Haliaeetus leucocephalus") == 1
+    goldfinch = recent["Spinus tristis"]
     assert goldfinch["first_seen"] == "2024-04-18"
     assert goldfinch["all_time_count"] == 80
     assert goldfinch["is_new"] is False
+    assert recent_names.index("Spinus tristis") > 1
 
 
 def test_max_recent_cards_limits_snapshot(isolated_env: Path) -> None:

@@ -14,7 +14,7 @@ def test_call_type_off_by_default(client: TestClient) -> None:
     assert payload["config"]["call_type_enabled"] is False
     assert payload["call_type"]["enabled"] is False
     snapshot = client.get("/api/display").json()
-    cards = snapshot["recent"] + snapshot["special"]
+    cards = snapshot["recent"]
     assert cards
     assert all(card["is_alarm"] is False for card in cards)
 

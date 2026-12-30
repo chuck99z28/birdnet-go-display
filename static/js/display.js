@@ -19,9 +19,7 @@
     date: document.getElementById("date"),
     status: document.getElementById("status-line"),
     recent: document.getElementById("recent-grid"),
-    special: document.getElementById("special-grid"),
     credit: document.getElementById("credit"),
-    clear: document.getElementById("clear-special"),
     overlay: document.getElementById("overlay"),
     overlayClose: document.getElementById("overlay-close"),
     overlayPhoto: document.getElementById("overlay-photo"),
@@ -114,13 +112,21 @@
       tags.push('<span class="tag">' + escapeHtml(card.call_type) + "</span>");
     }
     var source = visibleSource(card.source_label);
+    var pinned = Boolean(card.is_new || card.is_rare);
+    var clearBtn = pinned
+      ? '<button class="card-clear" type="button" data-sci="' +
+        escapeHtml(card.scientific_name) +
+        '" aria-label="Clear ' + escapeHtml(card.common_name) + '">Clear</button>'
+      : "";
     return (
-      '<article class="bird-card ' + highlight + '" data-id="' + escapeHtml(card.detection_id) +
+      '<article class="bird-card ' + highlight + (pinned ? " pinned" : "") +
+      '" data-id="' + escapeHtml(card.detection_id) +
       '" data-sci="' + escapeHtml(card.scientific_name) + '">' +
       '<div class="photo-wrap">' +
       '<img src="' + url(card.photo_url) + '" alt="' + escapeHtml(card.common_name) + '" />' +
       '<span class="ago">' + timeAgo(card.timestamp) + "</span>" +
       '<div class="tags">' + tags.join("") + "</div>" +
+      clearBtn +
       "</div>" +
       '<div class="card-body">' +
       "<h3>" + escapeHtml(card.common_name) + "</h3>" +
@@ -139,7 +145,7 @@
   function render(data) {
     snapshot = data;
     var layout = data.layout || {};
-    els.title.textContent = data.title || "Backyard Birds";
+    els.title.textContent = data.title || "birdnet-go-display";
     els.counts.textContent =
       (data.species_today || 0) + " species · " + (data.detections_today || 0) + " detections today";
     document.documentElement.style.setProperty("--font-scale", String(layout.font_scale || 1));
@@ -147,17 +153,12 @@
     document.documentElement.dataset.tileSize = layout.tile_size || "large";
     if (layout.columns) {
       els.recent.style.setProperty("--cols", String(layout.columns));
-      els.special.style.setProperty("--cols", String(Math.min(layout.columns, 5)));
     } else {
       els.recent.style.removeProperty("--cols");
-      els.special.style.removeProperty("--cols");
     }
     els.recent.innerHTML = (data.recent || []).map(function (card) {
       return cardHtml(card, layout.clock_24h);
     }).join("") || '<p class="empty">Waiting for detections…</p>';
-    els.special.innerHTML = (data.special || []).map(function (card) {
-      return cardHtml(card, layout.clock_24h);
-    }).join("") || '<p class="empty">No first-time or rare visitors right now.</p>';
     var playing = data.playback && data.playback.playing;
     updateCredit(playing);
     if (data.demo_mode) {
@@ -214,7 +215,7 @@
 
   function findCard(detectionId) {
     if (!snapshot) return null;
-    var all = (snapshot.recent || []).concat(snapshot.special || []);
+    var all = snapshot.recent || [];
     for (var i = 0; i < all.length; i++) {
       if (String(all[i].detection_id) === String(detectionId)) return all[i];
     }
@@ -408,15 +409,6 @@
   els.sound.addEventListener("click", function () {
     setSound(!soundOn);
   });
-  els.clear.addEventListener("click", function () {
-    fetch(url("api/special/clear"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    }).then(function () { return fetch(url("api/display")); })
-      .then(function (res) { return res.json(); })
-      .then(render);
-  });
   els.overlayClose.addEventListener("click", closeOverlay);
   els.clipPlayer.addEventListener("ended", function () {
     fetch(url("api/playback/resume"), { method: "POST" }).catch(function () {});
@@ -434,6 +426,20 @@
     if (playing) updateCredit(playing);
   });
   document.addEventListener("click", function (event) {
+    var clearBtn = event.target.closest(".card-clear");
+    if (clearBtn) {
+      event.preventDefault();
+      event.stopPropagation();
+      var scientific = clearBtn.getAttribute("data-sci");
+      fetch(url("api/special/clear"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scientific_name: scientific }),
+      }).then(function () { return fetch(url("api/display")); })
+        .then(function (res) { return res.json(); })
+        .then(render);
+      return;
+    }
     var card = event.target.closest(".bird-card");
     if (!card) return;
     var found = findCard(card.getAttribute("data-id"));
