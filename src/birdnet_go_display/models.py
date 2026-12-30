@@ -7,6 +7,13 @@ from datetime import UTC, datetime
 from typing import Any
 
 
+def _visible_source(value: str) -> str:
+    text = str(value or "").strip()
+    if not text or text.lower() == "unknown source":
+        return ""
+    return text
+
+
 def utcnow() -> datetime:
     return datetime.now(UTC)
 
@@ -77,8 +84,8 @@ class SpeciesCard:
             "common_name": self.common_name,
             "confidence": detection.confidence,
             "timestamp": detection.timestamp.isoformat(),
-            "source": detection.source,
-            "source_label": self.source_label or detection.source,
+            "source": _visible_source(detection.source),
+            "source_label": _visible_source(self.source_label) or _visible_source(detection.source),
             "detection_id": detection.id,
             "clip_path": detection.clip_path,
             "spectrogram_path": detection.spectrogram_path,

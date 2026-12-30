@@ -16,7 +16,7 @@ from birdnet_go_display.call_type import CallTypeClassifier, is_alarm_call
 from birdnet_go_display.config import AppConfig, friendly_source_name
 from birdnet_go_display.demo import demo_detections, demo_species_history
 from birdnet_go_display.models import Detection, SpeciesCard, utcnow
-from birdnet_go_display.photos import PhotoStore, fetch_species_photo
+from birdnet_go_display.photos import PhotoStore, fetch_species_photo, is_real_photo
 from birdnet_go_display.playback import PlaybackScheduler
 from birdnet_go_display.songs import SongClip, SongLibrary, refresh_species_songs
 
@@ -336,7 +336,9 @@ class DisplayEngine:
     def photo_bytes(self, scientific_name: str) -> tuple[bytes, str]:
         cached = self.photos.get_cached(scientific_name)
         if cached is not None:
-            return cached.read_bytes(), _image_type(cached.read_bytes())
+            data = cached.read_bytes()
+            if is_real_photo(data):
+                return data, _image_type(data)
         data = None
         if not self.config.demo_mode:
             data = fetch_species_photo(
@@ -344,7 +346,7 @@ class DisplayEngine:
                 birdnet_url=self.config.birdnet_url,
                 api_token=self.config.birdnet_api_token,
             )
-        if data:
+        if is_real_photo(data):
             self.photos.store(scientific_name, data)
             return data, _image_type(data)
         placeholder = self.photos.placeholder_bytes()

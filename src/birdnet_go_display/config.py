@@ -219,8 +219,11 @@ def with_overrides(config: AppConfig, **changes: Any) -> AppConfig:
 
 
 def friendly_source_name(config: AppConfig, source: str) -> str:
-    mapped = config.mic_friendly_names.get(source)
-    return mapped if mapped else source
+    text = str(source or "").strip()
+    if not text or text.lower() == "unknown source":
+        return ""
+    mapped = config.mic_friendly_names.get(text)
+    return mapped if mapped else text
 
 
 def _parse_name_map(raw: str) -> dict[str, str]:

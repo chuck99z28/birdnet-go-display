@@ -25,6 +25,19 @@ def test_normalize_detection_reads_birdnet_fields() -> None:
     assert detection.clip_path.endswith("/42")
 
 
+def test_normalize_detection_without_source_is_blank() -> None:
+    detection = normalize_detection(
+        {
+            "id": 8,
+            "scientificName": "Acanthis flammea",
+            "commonName": "Redpoll",
+            "confidence": 0.87,
+            "timestamp": "2026-12-30T04:15:00Z",
+        }
+    )
+    assert detection.source == ""
+
+
 def test_recent_detections_uses_mocked_transport() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/detections/recent"):

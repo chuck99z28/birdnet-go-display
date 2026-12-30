@@ -11,7 +11,7 @@ import httpx
 
 from birdnet_go_display.models import Detection, parse_timestamp
 
-USER_AGENT = "birdnet-go-display/0.2 (+https://github.com/chuck99z28/birdnet-go-display)"
+USER_AGENT = "birdnet-go-display/0.2 (https://github.com/chuck99z28/birdnet-go-display)"
 
 
 class BirdNetGoClient:
@@ -156,13 +156,7 @@ def normalize_detection(raw: Any) -> Detection:
         or item.get("begin_time")
         or _combine_date_time(item)
     )
-    source = str(
-        item.get("source")
-        or item.get("sourceName")
-        or item.get("source_name")
-        or item.get("mic")
-        or "Unknown source"
-    )
+    source = _source_name(item)
     scientific = str(item.get("scientificName") or item.get("scientific_name") or "Unknown species")
     common = str(item.get("commonName") or item.get("common_name") or scientific)
     confidence = float(item.get("confidence") or item.get("score") or 0.0)
@@ -178,6 +172,27 @@ def normalize_detection(raw: Any) -> Detection:
         spectrogram_path=f"/api/v2/spectrogram/{detection_id}" if detection_id else "",
         species_code=str(item.get("speciesCode") or item.get("species_code") or ""),
     )
+
+
+def _source_name(item: dict[str, Any]) -> str:
+    for key in (
+        "source",
+        "sourceName",
+        "source_name",
+        "mic",
+        "micName",
+        "mic_name",
+        "node",
+        "nodeName",
+        "node_name",
+    ):
+        value = item.get(key)
+        if value is None:
+            continue
+        text = str(value).strip()
+        if text and text.lower() != "unknown source":
+            return text
+    return ""
 
 
 def _combine_date_time(item: dict[str, Any]) -> str:
