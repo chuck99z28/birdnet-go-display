@@ -109,11 +109,11 @@
       '<div class="card-body">' +
       "<h3>" + escapeHtml(card.common_name) + "</h3>" +
       '<p class="sci">' + escapeHtml(card.scientific_name) + "</p>" +
-      '<p class="meta">' + escapeHtml(card.source_label) + " · Conf " +
-      Math.round((card.confidence || 0) * 100) + "%</p>" +
-      '<p class="meta">Today ' + card.today_count + " · Since " +
-      escapeHtml(card.first_seen || "") + " · All " + card.all_time_count + "</p>" +
-      '<p class="meta">' + formatStamp(card.timestamp, clock24) + "</p>" +
+      '<p class="meta">' + escapeHtml(card.source_label) + " · " +
+      Math.round((card.confidence || 0) * 100) + "% · Today " + card.today_count +
+      " · All " + card.all_time_count + "</p>" +
+      '<p class="meta">Since ' + escapeHtml(card.first_seen || "") + " · " +
+      formatStamp(card.timestamp, clock24) + "</p>" +
       "</div></article>"
     );
   }
@@ -224,6 +224,16 @@
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
+  function setOverlayMediaVisible(visible) {
+    els.canvas.hidden = !visible;
+    els.canvas.classList.toggle("hidden", !visible);
+    els.storedSpec.hidden = !visible;
+    els.storedSpec.classList.toggle("hidden", !visible);
+    if (!visible) {
+      els.storedSpec.removeAttribute("src");
+    }
+  }
+
   function hideClipStatus() {
     els.overlayClipStatus.textContent = "";
     els.overlayClipStatus.hidden = true;
@@ -231,12 +241,14 @@
     els.clipPlayer.hidden = false;
     els.clipPlayer.classList.remove("hidden");
     els.clipPlayer.setAttribute("controls", "");
+    setOverlayMediaVisible(true);
   }
 
   function showNoClip() {
     clearClipPlayer();
     stopAnalyzer();
     clearAnalyzerCanvas();
+    setOverlayMediaVisible(false);
     els.clipPlayer.hidden = true;
     els.clipPlayer.classList.add("hidden");
     els.clipPlayer.removeAttribute("controls");
@@ -248,6 +260,7 @@
   function playClipBlob(blob, token) {
     if (!overlayOpen || token !== overlayToken) return;
     hideClipStatus();
+    setOverlayMediaVisible(true);
     clipObjectUrl = URL.createObjectURL(blob);
     els.clipPlayer.src = clipObjectUrl;
     els.clipPlayer.play().catch(function () {});
@@ -270,11 +283,12 @@
       formatStamp(card.timestamp, clock24) + " · Today " + card.today_count +
       " · All " + card.all_time_count + " · First " + card.first_seen +
       (card.call_type ? " · " + card.call_type : "");
-    els.storedSpec.src = url("api/spectrograms/" + encodeURIComponent(card.detection_id));
     clearClipPlayer();
     hideClipStatus();
     stopAnalyzer();
     clearAnalyzerCanvas();
+    setOverlayMediaVisible(false);
+    els.storedSpec.src = url("api/spectrograms/" + encodeURIComponent(card.detection_id));
     var clipUrl = url("api/clips/" + encodeURIComponent(card.detection_id));
     fetch(clipUrl).then(function (res) {
       if (!overlayOpen || token !== overlayToken) return null;
