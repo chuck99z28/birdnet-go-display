@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin · birdnet-go-display</title>
+    <link rel="stylesheet" href="static/css/app.css" />
+  </head>
+  <body class="admin-body">
+    <main class="admin-shell">
+      <header class="admin-top">
+        <div>
+          <div class="kicker">Management</div>
+          <h1>Display settings</h1>
+        </div>
+        <a href="./">Back to the display</a>
+      </header>
+
+      <form id="admin-form" class="admin-grid">
+        <section class="panel">
+          <h2>BirdNET-Go</h2>
+          <label>BirdNET-Go URL
+            <input name="birdnet_url" id="birdnet_url" />
+          </label>
+          <label>Optional API token
+            <input name="birdnet_api_token" id="birdnet_api_token" type="password" placeholder="Leave blank to keep the saved token" />
+          </label>
+          <button type="button" id="test-connection">Test Connection</button>
+          <p class="hint" id="test-result"></p>
+          <label class="check"><input type="checkbox" name="demo_mode" id="demo_mode" /> Demo Mode (fictional sample detections)</label>
+        </section>
+
+        <section class="panel">
+          <h2>Reference songs</h2>
+          <label>Xeno-canto API key
+            <input name="xenocanto_api_key" id="xenocanto_api_key" type="password" placeholder="Optional · leave blank to keep the saved key" />
+          </label>
+          <label>Per-species cooldown (seconds)
+            <input name="song_cooldown_seconds" id="song_cooldown_seconds" type="number" min="0" />
+          </label>
+          <label>Gap between clips (seconds)
+            <input name="song_gap_seconds" id="song_gap_seconds" type="number" min="0" />
+          </label>
+          <label>Max queue depth
+            <input name="song_max_queue" id="song_max_queue" type="number" min="1" />
+          </label>
+          <label>Clip expiry (seconds)
+            <input name="song_expiry_seconds" id="song_expiry_seconds" type="number" min="30" />
+          </label>
+          <label>Max clip length (seconds)
+            <input name="song_max_seconds" id="song_max_seconds" type="number" min="5" />
+          </label>
+          <label>Quiet hours start
+            <input name="quiet_hours_start" id="quiet_hours_start" />
+          </label>
+          <label>Quiet hours end
+            <input name="quiet_hours_end" id="quiet_hours_end" />
+          </label>
+          <label>Volume
+            <input name="volume" id="volume" type="number" min="0" max="1" step="0.05" />
+          </label>
+          <p class="hint" id="song-status"></p>
+          <button type="button" id="refresh-songs">Refresh reference library</button>
+        </section>
+
+        <section class="panel">
+          <h2>Detection filters</h2>
+          <label>Confidence floor
+            <input name="confidence_floor" id="confidence_floor" type="number" min="0" max="1" step="0.01" />
+          </label>
+          <label>Mic / source friendly names
+            <textarea name="mic_friendly_names" id="mic_friendly_names" rows="4" placeholder="usb-1=Kitchen window"></textarea>
+          </label>
+        </section>
+
+        <section class="panel">
+          <h2>Display layout</h2>
+          <label>Display title
+            <input name="display_title" id="display_title" />
+          </label>
+          <label>Columns (0 = auto)
+            <input name="layout_columns" id="layout_columns" type="number" min="0" max="8" />
+          </label>
+          <label>Card density
+            <select name="layout_density" id="layout_density">
+              <option value="compact">Compact</option>
+              <option value="comfortable">Comfortable</option>
+              <option value="roomy">Roomy</option>
+            </select>
+          </label>
+          <label>Font scale
+            <input name="font_scale" id="font_scale" type="number" min="0.8" max="1.6" step="0.05" />
+          </label>
+          <label class="check"><input type="checkbox" name="clock_24h" id="clock_24h" /> 24-hour clock</label>
+          <label>New-pin hours
+            <input name="new_window_hours" id="new_window_hours" type="number" min="1" />
+          </label>
+          <label>Now-window seconds
+            <input name="now_window_seconds" id="now_window_seconds" type="number" min="10" />
+          </label>
+          <label>Rare-return months
+            <input name="rare_return_months" id="rare_return_months" type="number" min="1" />
+          </label>
+        </section>
+
+        <section class="panel">
+          <h2>Cache</h2>
+          <label>Cache cap (MB)
+            <input name="cache_max_mb" id="cache_max_mb" type="number" min="50" max="2000" />
+          </label>
+          <p class="hint" id="disk-usage"></p>
+          <button type="button" id="clear-cache">Clear Cache</button>
+        </section>
+
+        <section class="panel">
+          <h2>Optional Call Type</h2>
+          <label class="check"><input type="checkbox" name="call_type_enabled" id="call_type_enabled" /> Enable Call Type (off by default)</label>
+          <p class="hint" id="call-type-notice"></p>
+          <p class="hint" id="call-type-status"></p>
+        </section>
+
+        <div class="admin-actions">
+          <button type="submit">Save settings</button>
+          <p class="hint" id="save-result"></p>
+        </div>
+      </form>
+    </main>
+    <script src="static/js/ingress.js"></script>
+    <script src="static/js/admin.js"></script>
+  </body>
+</html>

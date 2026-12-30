@@ -1,0 +1,30 @@
+name: Bird Display
+version: "0.2.0-dev"
+slug: birdnet_go_display
+description: Family-room wall display and reference-song player for BirdNET-Go
+url: https://github.com/chuck99z28/birdnet-go-display
+arch:
+  - amd64
+  - aarch64
+image: ghcr.io/chuck99z28/birdnet-go-display
+ingress: true
+ingress_port: 8090
+panel_icon: mdi:bird
+panel_title: Bird Display
+ports:
+  8090/tcp: 8090
+map:
+  - type: data
+    read_only: false
+options:
+  birdnet_url: "http://birdnet-go.local:8080"
+  demo_mode: false
+  confidence_floor: 0.7
+  cache_max_mb: 300
+schema:
+  birdnet_url: str
+  birdnet_api_token: password?
+  xenocanto_api_key: password?
+  demo_mode: bool
+  confidence_floor: float
+  cache_max_mb: int

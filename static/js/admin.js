@@ -1,0 +1,104 @@
+(function () {
+  function url(path) {
+    return window.displayUrl ? window.displayUrl(path) : path;
+  }
+
+  var form = document.getElementById("admin-form");
+  var fields = [
+    "birdnet_url", "song_cooldown_seconds", "song_gap_seconds", "song_max_queue",
+    "song_expiry_seconds", "song_max_seconds", "quiet_hours_start", "quiet_hours_end",
+    "volume", "confidence_floor", "display_title", "layout_columns", "layout_density",
+    "font_scale", "new_window_hours", "now_window_seconds", "rare_return_months",
+    "cache_max_mb",
+  ];
+  var checks = ["demo_mode", "clock_24h", "call_type_enabled"];
+
+  function namesToText(map) {
+    return Object.keys(map || {}).map(function (key) {
+      return key + "=" + map[key];
+    }).join("\n");
+  }
+
+  function load() {
+    fetch(url("api/admin/config")).then(function (res) { return res.json(); }).then(function (payload) {
+      var config = payload.config || {};
+      fields.forEach(function (name) {
+        var el = document.getElementById(name);
+        if (el) el.value = config[name] == null ? "" : config[name];
+      });
+      checks.forEach(function (name) {
+        var el = document.getElementById(name);
+        if (el) el.checked = Boolean(config[name]);
+      });
+      document.getElementById("mic_friendly_names").value = namesToText(config.mic_friendly_names);
+      document.getElementById("birdnet_api_token").placeholder = config.birdnet_api_token_set
+        ? "Token saved · leave blank to keep"
+        : "Optional";
+      document.getElementById("xenocanto_api_key").placeholder = config.xenocanto_api_key_set
+        ? "Key saved · leave blank to keep"
+        : "Optional · Wikimedia Commons works without a key";
+      var disk = payload.disk || {};
+      document.getElementById("disk-usage").textContent =
+        "Cache " + Math.round((disk.cache_bytes || 0) / 1048576) + " MB · photos " +
+        Math.round((disk.photo_bytes || 0) / 1048576) + " MB · cap " + (disk.cache_max_mb || 0) + " MB";
+      var songs = payload.songs || {};
+      document.getElementById("song-status").textContent =
+        (songs.clip_count || 0) + " clips · " + (songs.species_count || 0) + " species in the library";
+      document.getElementById("call-type-notice").textContent = payload.license_notice || "";
+      var ct = payload.call_type || {};
+      document.getElementById("call-type-status").textContent =
+        "Runtime " + (ct.runtime_available ? "available" : "not installed") +
+        " · model " + (ct.model_present ? "present" : "not downloaded");
+    });
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var body = {};
+    fields.forEach(function (name) {
+      var el = document.getElementById(name);
+      body[name] = el.type === "number" ? Number(el.value) : el.value;
+    });
+    checks.forEach(function (name) {
+      body[name] = document.getElementById(name).checked;
+    });
+    body.mic_friendly_names = document.getElementById("mic_friendly_names").value;
+    var token = document.getElementById("birdnet_api_token").value;
+    var key = document.getElementById("xenocanto_api_key").value;
+    if (token) body.birdnet_api_token = token;
+    if (key) body.xenocanto_api_key = key;
+    fetch(url("api/admin/config"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(function (res) { return res.json(); }).then(function () {
+      document.getElementById("save-result").textContent = "Saved.";
+      load();
+    });
+  });
+
+  document.getElementById("test-connection").addEventListener("click", function () {
+    fetch(url("api/admin/test-connection"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        birdnet_url: document.getElementById("birdnet_url").value,
+        birdnet_api_token: document.getElementById("birdnet_api_token").value,
+      }),
+    }).then(function (res) { return res.json(); }).then(function (result) {
+      document.getElementById("test-result").textContent = result.ok
+        ? "Connected via " + result.path
+        : "Could not reach BirdNET-Go: " + (result.detail || "unknown error");
+    });
+  });
+
+  document.getElementById("clear-cache").addEventListener("click", function () {
+    fetch(url("api/admin/cache/clear"), { method: "POST" }).then(load);
+  });
+  document.getElementById("refresh-songs").addEventListener("click", function () {
+    document.getElementById("song-status").textContent = "Refreshing…";
+    fetch(url("api/admin/songs/refresh"), { method: "POST" }).then(load);
+  });
+
+  load();
+})();

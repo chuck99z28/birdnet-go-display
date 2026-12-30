@@ -1,0 +1,90 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "birdnet-go-display"
+version = "0.2.0.dev0"
+description = "Family-friendly living-room wall display and reference-song player sidecar for BirdNET-Go"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+authors = [{ name = "birdnet-go-display contributors" }]
+keywords = ["birdnet", "birdnet-go", "birds", "display", "home-assistant"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Environment :: Web Environment",
+  "Framework :: FastAPI",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Multimedia :: Sound/Audio",
+]
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.32.0",
+  "httpx>=0.27.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.0",
+  "ruff>=0.8.0",
+]
+# Optional Call Type support (off by default). Not installed in the Step 1 image.
+calltype = [
+  "numpy>=2.0.0",
+  "onnxruntime>=1.19.0",
+]
+
+[project.scripts]
+birdnet-go-display = "birdnet_go_display.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/chuck99z28/birdnet-go-display"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/birdnet_go_display"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src",
+  "/static",
+  "/tests",
+  "/docs",
+  "/README.md",
+  "/LICENSE",
+  "/THIRD_PARTY_LICENSES.md",
+]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["-q", "--strict-markers"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = [
+  "E",
+  "F",
+  "I",
+  "UP",
+  "B",
+  "SIM",
+  "RUF",
+]
+ignore = []
+
+[tool.ruff.lint.isort]
+known-first-party = ["birdnet_go_display"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
