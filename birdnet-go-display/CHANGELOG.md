@@ -7,3 +7,7 @@
 - Species photos fall back to Wikipedia and Wikimedia Commons with a policy-compliant User-Agent, and missing BirdNET-Go mic names stay hidden.
 - First-ever and Rare cards pin to the front of the main grid with per-card Clear buttons; the reserved Special row is gone.
 - Default display title is `birdnet-go-display`, still customizable in `/admin`.
+- Optional Call Type is a real local BirdNET v2.4 embeddings + cosine k-NN classifier, still off by default, with admin status, rebuild, and a minimum-confidence control.
+- `/admin` can set a default source name when BirdNET-Go omits mic/source labels.
+- Bird photos no longer show a relative-age pill; the Now badge and card timestamp remain.
+- Static CSS/JS URLs are cache-busted with the app version, and `/static/` responses send `Cache-Control: no-cache`.

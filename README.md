@@ -16,12 +16,13 @@ BirdNET-Go already listens to a backyard microphone or RTSP stream and identifie
 - An `/admin` page (direct or through Home Assistant Ingress) for the everyday knobs
 - A size-capped cache so Raspberry Pi SD cards and HA Green eMMC stay healthy
 - A Demo Mode with fictional sample detections for previewing the UI without a live BirdNET-Go server
+- An optional local Call Type classifier (Song / Call / Alarm / Flight Call), **off by default**
 
-## Architecture
+## How the pieces fit together
 
 ![End-to-end architecture flow](docs/architecture.svg)
 
-A backyard mic or RTSP stream feeds BirdNET-Go, which serves detections, clips, and spectrograms at `http://birdnet-go.local:8080`. The sidecar at `http://your-host:8090` consumes that HTTP REST + SSE API, optionally caches media under a size cap, fetches license-safe reference songs, and serves the family-room UI.
+A backyard mic or RTSP stream feeds BirdNET-Go, which serves detections, clips, and spectrograms at `http://birdnet-go.local:8080`. The sidecar at `http://your-host:8090` consumes that HTTP REST + SSE API, optionally caches media under a size cap, fetches license-safe reference songs, and serves the family-room UI to a browser, wall tablet, or Home Assistant Ingress panel.
 
 ```mermaid
 flowchart LR
@@ -32,17 +33,56 @@ flowchart LR
   commons["Wikimedia Commons"] --> side
 ```
 
-Inside the sidecar (see the diagram):
+Inside the sidecar:
 
 1. **API / SSE Client** — live detections and recent history, with polling fallback
 2. **Clip and Spectrogram Proxy + Size-Capped LRU Cache** — default 300 MB
 3. **Reference Song Fetcher** — Xeno-canto API v3, Wikimedia Commons fallback, FFmpeg to −18 LUFS, per-clip attribution, never ND licenses
 4. **Optional Call Type Classifier** — off by default; downloads the BirdNET v2.4 embeddings ONNX model only when enabled
-5. **/admin Settings UI** — BirdNET-Go URL, optional Xeno-canto key, mic names, confidence floor, song timings, quiet hours, volume, cache cap, layout density, Call Type toggle
+5. **/admin Settings UI** — BirdNET-Go URL, optional Xeno-canto key, default source name, mic names, confidence floor, song timings, quiet hours, volume, cache cap, layout density, tile size, Call Type controls
 
-## Quick start
+The display itself is a single wall of cards. First-ever and Rare visitors pin to the front of that grid. Each pinned card has its own **Clear** button.
 
-You need a running BirdNET-Go instance and Docker.
+## Card language
+
+Border priority, highest first:
+
+1. **Alarm** — flashing red
+2. **Playing** — flashing purple
+3. **Now** — pulsing green
+4. **First-ever / Rare** — pinned at the front of the grid, with a per-card **Clear** button
+
+| State | Meaning |
+| --- | --- |
+| **Alarm** | Flashing red border and Alarm tag when optional Call Type classifies the latest clip as Alarm |
+| **Playing** | Flashing purple border and Playing tag while that species' reference song plays |
+| **Now** | Green pulsing border and Now badge for detections inside a configurable window (default 90 seconds) |
+| **First time! / New** | First-ever visitor, pinned to the front for a configurable window (default 12 hours) |
+| **Rare** | Species returning after a configurable number of months, also pinned to the front |
+
+The card body already shows the detection clock time, so the photo stays clean: there is no relative-age pill on the image. The green **Now** badge still appears while a bird is currently active.
+
+The header **Sound on / Sound off** pill unlocks tablet audio and mutes playback in one tap.
+
+## Reference songs and tap-to-hear
+
+When a new species appears, the sidecar looks up a short, license-safe reference clip and queues it for automatic playback:
+
+- **Xeno-canto API v3** is the preferred source. A free API key from [xeno-canto.org](https://xeno-canto.org/explore/api) is optional but strongly recommended.
+- **Wikimedia Commons** is the no-key fallback when Xeno-canto is unavailable or returns nothing usable.
+- Clips are loudness-normalized with FFmpeg to **−18 LUFS**.
+- **No-Derivatives (ND)** recordings are never downloaded. Allowed families are CC0 / public domain, CC BY, CC BY-SA, CC BY-NC, and CC BY-NC-SA.
+- Every kept clip keeps recordist / author, source ID, and license on screen.
+
+Playback respects quiet hours, a per-species cooldown, a gap between clips, a maximum queue depth, and clip expiry. Those knobs live in `/admin`.
+
+Tap any card to open the overlay: species photo, the original BirdNET-Go detection clip, and a spectrogram / live analyzer view. Demo Mode has no real clips, so the overlay stays quiet and shows a placeholder spectrogram.
+
+## Setup from scratch
+
+You need a running BirdNET-Go instance and Docker. Defaults stay generic: BirdNET-Go at `http://birdnet-go.local:8080`, no API keys, Call Type off, cache cap 300 MB.
+
+### Docker Compose
 
 ```bash
 git clone https://github.com/chuck99z28/birdnet-go-display.git
@@ -64,13 +104,32 @@ Then open:
 BIRDNET_URL: http://birdnet-go.local:8080
 ```
 
+Runtime settings load from environment variables, Home Assistant `/data/options.json`, and `/data/config.json`. `/data` also holds the media cache, reference songs, photos, and (only after you opt in) Call Type model files.
+
 To preview the wall without BirdNET-Go, set `DEMO_MODE=true` or turn on Demo Mode in `/admin`.
 
-Runtime settings load from environment variables, Home Assistant `/data/options.json`, and `/data/config.json`. Defaults stay blank or generic: no API key, Call Type off, cache cap 300 MB.
+### Home Assistant App / Ingress
 
-### Home Assistant
+1. In Home Assistant, add this repository as a custom App repository.
+2. Install **Bird Display**.
+3. Start the App. It uses Ingress on port 8090 and the published `ghcr.io/chuck99z28/birdnet-go-display` image.
+4. Open **Bird Display** from the sidebar. Ingress serves the same UI as a direct visit to port 8090.
 
-Add this repository as a custom App repository, then install **Bird Display**. The App uses Ingress on port 8090 and the published `ghcr.io/chuck99z28/birdnet-go-display` image. See [birdnet-go-display/DOCS.md](birdnet-go-display/DOCS.md).
+See [birdnet-go-display/DOCS.md](birdnet-go-display/DOCS.md) for the App wrapper notes.
+
+### First-run `/admin` configuration
+
+Open `/admin` and set at least:
+
+1. **BirdNET-Go URL** — for example `http://birdnet-go.local:8080`. Use **Test Connection** to confirm the sidecar can reach it.
+2. **Optional API token** — only if your BirdNET-Go instance requires one.
+3. **Demo Mode** — leave off for a live wall; turn on if you want fictional sample cards first.
+4. **Bird Tile Size** — `small`, `medium`, or `large` (default `large`).
+5. **Default source name** — leave blank to hide a missing mic label, or fill in a household name such as `Garden mic` when BirdNET-Go does not send `source` / `mic` / `node`.
+6. **Xeno-canto API key** — optional, but it improves reference-song coverage and Call Type reference coverage.
+7. Save settings.
+
+Other useful knobs: display title (default `birdnet-go-display`), confidence floor, quiet hours, song cooldown / gap / volume, cache cap, layout density, Now-window seconds, and Rare-return months.
 
 ### Local development
 
@@ -83,23 +142,81 @@ pytest
 DEMO_MODE=true python -m birdnet_go_display
 ```
 
-The development server listens on port `8090`. Optional Call Type extras: `pip install -e ".[calltype]"`.
+The development server listens on port `8090`. Optional Call Type extras: `pip install -e ".[call-type]"`. The Docker image already includes those extras; Call Type still stays off until you enable it.
 
-## Card language
+## Optional Call Type classifier
 
-Border priority, highest first: **Alarm** (flashing red) overrides **Playing** (flashing purple), which overrides **Now** (green pulse), which overrides **First time! / New** and **Rare** (gold/amber).
+Call Type is **off by default** (`call_type_enabled = False`). The repository and Docker image **never bundle BirdNET weights**. After you opt in, the sidecar downloads the model into `/data/models/` in the background so `/admin` stays responsive.
 
-First-ever and Rare cards pin to the front of the main grid for the configured hold window. Each pinned card has its own **Clear** button; clearing one species unpins only that card on every connected screen.
+### What it does
 
-| State | Meaning |
+BirdNET-Go already names the species. Call Type adds a second, local label for the **kind** of vocalization on that detection clip:
+
+- **Song**
+- **Call**
+- **Alarm**
+- **Flight Call**
+
+When the latest clip is classified as **Alarm**, the card uses the highest-priority flashing red Alarm border (`Alarm > Playing > Now > First-ever / Rare`).
+
+Demo Mode still shows Song / Alarm sample labels when Call Type is enabled, without downloading the real model.
+
+### How it works
+
+1. Decode the BirdNET-Go clip (`.m4a`, `.mp3`, `.wav`, `.ogg`, `.flac`, …) with FFmpeg to mono 48 kHz `float32` PCM.
+2. Take a 3.0-second window (144,000 samples), centered on the detection offsets when BirdNET-Go provides them, otherwise the highest-energy 3 seconds. Shorter clips are zero-padded.
+3. Run the **BirdNET v2.4 embeddings** ONNX model. The default file is a verified embeddings backbone, not a species-logit classifier:
+   - URL: `https://huggingface.co/biodiversica/BirdNET-onnx-backbone/resolve/main/model_backbone.onnx`
+   - Input: `INPUT`, `float32`, `[batch, 144000]`
+   - Output: `embedding`, `float32`, `[batch, 1024]`
+4. L2-normalize the 1024-dim embedding and compare it with cosine similarity against per-species reference embeddings for Song / Call / Alarm / Flight Call.
+5. Keep the winner only when similarity is at least the configured minimum (default **0.45**, range 0.20–0.90) and, if more than one call type is indexed, the winner is clearly ahead. Otherwise the card shows no call-type label rather than a wild guess.
+
+Reference embeddings are stored compactly in `/data/models/call_type_index.npz` and `/data/models/call_type_index.json`. Raw Xeno-canto / Commons downloads used only for indexing are deleted after embedding.
+
+The index is built in the background from:
+
+- already-cached reference songs in `/data/audio/manifest.json` that have a usable call-type label
+- Xeno-canto v3 recordings labeled `song`, `call`, `alarm call`, and `flight call`, when an API key is configured (ND licenses skipped, a few clips per type)
+- Wikimedia Commons labeled audio as a no-key fallback, using the project User-Agent `birdnet_go_display/0.2 (https://github.com/chuck99z28/birdnet-go-display)`
+
+Live classification runs on a background worker so SSE ingestion and `/api/display` stay fast. Results are cached by detection ID.
+
+### License notice
+
+BirdNET v2.4 weights are **CC BY-NC-SA 4.0**. When Call Type is used, keep this attribution:
+
+> Powered by BirdNET  
+> K. Lisa Yang Center for Conservation Bioacoustics at the Cornell Lab of Ornithology / Chemnitz University of Technology  
+> https://birdnet.cornell.edu/
+
+The same notice is shown in `/admin` and recorded in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Non-commercial terms apply to the BirdNET 2.4 model.
+
+### Enable it in `/admin`
+
+1. Open `/admin` → **Optional Call Type**.
+2. Turn on **Enable Call Type**.
+3. Optionally set **Call Type minimum confidence** (default 0.45).
+4. Leave **Model URL override** blank to use the verified default embeddings URL, or paste a mirror / pinned URL that still outputs 1024-dim BirdNET v2.4 embeddings.
+5. Save settings. The model download starts in the background.
+6. Watch the live status lines: runtime (`numpy` + `onnxruntime`), model state (`Not downloaded` / `Downloading...` / `Ready (XX MB)` / `Error: ...`), species indexed, and reference embedding counts.
+7. Use **Rebuild Call Type Index** after adding a Xeno-canto key or refreshing the reference-song library.
+
+**Xeno-canto tip:** a free Xeno-canto v3 API key dramatically improves Song / Call / Alarm / Flight Call coverage. Without a key, Call Type can still use cached reference songs and Wikimedia Commons, but many species will have too few labeled examples and will abstain.
+
+### Troubleshooting
+
+| Status | What to check |
 | --- | --- |
-| **First time! / New** | Gold pinned card at the front of the main grid for a configurable window (default 12 hours), with a per-card Clear button |
-| **Rare** | Rare-visitor badge, also pinned at the front until cleared or the hold window ends |
-| **Now** | Green pulsing border and Now badge for detections inside a configurable window (default 90 seconds) |
-| **Playing** | Flashing purple border and Playing tag while that species' reference song plays |
-| **Alarm** | Flashing red border and Alarm tag when optional Call Type flags alarm / alert / distress |
+| Runtime not installed | The process needs `numpy` and `onnxruntime`. The Docker image includes them; a local venv needs `pip install -e ".[call-type]"`. |
+| Model Not downloaded | Enable Call Type and save. Confirm the container can reach the model URL, or set a mirror in **Model URL override**. |
+| Downloading... | Wait; `/admin` polls progress. The HTTP request itself is not blocked. |
+| Error: ... | Read **Last error** in `/admin`. A species-logit BirdNET ONNX file (6522 outputs) cannot be used; the model must emit a 1024-dim embedding. |
+| 0 species indexed | Refresh the reference library, add a Xeno-canto key, then **Rebuild Call Type Index**. Give the background indexer a minute. |
+| Cards never show Song / Call / Alarm | Confirm Call Type is enabled, the model is Ready, and the species has reference embeddings. Raise or lower minimum confidence if labels are too rare or too eager. |
+| Demo Mode | Enable Demo Mode and Call Type together to preview Song / Alarm styling without a model download. |
 
-The header **Sound on / Sound off** pill unlocks tablet audio and mutes playback in one tap.
+Environment overrides: `CALL_TYPE_ENABLED`, `CALL_TYPE_MIN_CONFIDENCE`, `CALL_TYPE_MODEL_URL`.
 
 ## Privacy and media rules
 
@@ -107,7 +224,7 @@ The header **Sound on / Sound off** pill unlocks tablet audio and mutes playback
 - Optional LRU cache is size-capped for SD cards and eMMC.
 - Xeno-canto and Wikimedia clips are filtered to licenses that allow the needed edits. No-Derivatives (ND) recordings are rejected.
 - Every kept reference clip keeps recordist / author, source ID, and license on screen.
-- Optional Call Type never ships model weights in this repository.
+- Optional Call Type never ships model weights in this repository or in the container image.
 
 See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for upstream licenses and compliance notes.
 

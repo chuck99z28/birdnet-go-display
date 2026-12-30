@@ -133,11 +133,15 @@ def fetch_xenocanto(
     api_key: str,
     *,
     client: httpx.Client | None = None,
+    vocalization: str = "",
 ) -> list[dict[str, Any]]:
     if not api_key:
         return []
     genus, _, species = scientific_name.partition(" ")
     query = f"gen:{genus}+sp:{species}+q:A" if species else f"gen:{genus}+q:A"
+    vocal = str(vocalization or "").strip()
+    if vocal:
+        query += f'+type:"{vocal}"'
     owns_client = client is None
     http = client or httpx.Client(timeout=20.0, headers={"User-Agent": USER_AGENT})
     try:

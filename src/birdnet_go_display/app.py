@@ -11,6 +11,8 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.responses import Response as StarletteResponse
+from starlette.types import Scope
 
 from birdnet_go_display import __version__
 from birdnet_go_display.birdnet_client import BirdNetGoClient
@@ -20,6 +22,22 @@ from birdnet_go_display.engine import DisplayEngine
 from birdnet_go_display.ingress import inject_base_href
 
 STATIC_DIR_ENV = "STATIC_DIR"
+STATIC_ASSET_PATHS = (
+    "static/css/app.css",
+    "static/js/ingress.js",
+    "static/js/display.js",
+    "static/js/admin.js",
+)
+NO_CACHE_HEADERS = {"Cache-Control": "no-cache"}
+
+
+class NoCacheStaticFiles(StaticFiles):
+    """Serve UI assets with no-cache so tablets pick up container upgrades."""
+
+    async def get_response(self, path: str, scope: Scope) -> StarletteResponse:
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def resolve_static_dir() -> Path:
@@ -62,7 +80,7 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
     app.state.engine = engine
 
     if static_dir.is_dir():
-        app.mount("/static", StaticFiles(directory=static_dir), name="static")
+        app.mount("/static", NoCacheStaticFiles(directory=static_dir), name="static")
 
     @app.get("/health")
     def health() -> JSONResponse:
@@ -173,7 +191,13 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
         engine.update_config(updated)
         if updated.call_type_enabled:
             engine.call_type.ensure_ready(True)
-        return JSONResponse({"ok": True, "config": updated.public_dict()})
+        return JSONResponse(
+            {
+                "ok": True,
+                "config": updated.public_dict(),
+                "call_type": engine.call_type.status(updated.call_type_enabled),
+            }
+        )
 
     @app.post("/api/admin/test-connection")
     async def admin_test(request: Request) -> JSONResponse:
@@ -199,12 +223,32 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
         result = engine.refresh_songs_for_visible()
         return JSONResponse({"ok": True, **result})
 
+    @app.post("/api/admin/call-type/rebuild")
+    def admin_rebuild_call_type() -> JSONResponse:
+        config = app.state.config
+        if config.call_type_enabled:
+            engine.call_type.ensure_ready(True)
+            status = engine.call_type.rebuild_index(force=True)
+        else:
+            status = engine.call_type.status(False)
+        return JSONResponse({"ok": True, "call_type": status})
+
     return app
 
 
 def _html_page(path: Path, request: Request, fallback: str) -> HTMLResponse:
     html = path.read_text(encoding="utf-8") if path.is_file() else fallback
-    return HTMLResponse(inject_base_href(html, request))
+    html = inject_base_href(html, request)
+    html = _cache_bust_assets(html)
+    return HTMLResponse(html, headers=NO_CACHE_HEADERS)
+
+
+def _cache_bust_assets(html: str) -> str:
+    token = __version__
+    for asset in STATIC_ASSET_PATHS:
+        html = html.replace(f'href="{asset}"', f'href="{asset}?v={token}"')
+        html = html.replace(f'src="{asset}"', f'src="{asset}?v={token}"')
+    return html
 
 
 def _sse(payload: dict) -> str:

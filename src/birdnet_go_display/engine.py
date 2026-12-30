@@ -12,7 +12,7 @@ from typing import Any
 
 from birdnet_go_display.birdnet_client import BirdNetGoClient
 from birdnet_go_display.cache import LruCache
-from birdnet_go_display.call_type import CallTypeClassifier, is_alarm_call
+from birdnet_go_display.call_type import CallTypeClassifier, is_alarm_call, normalize_call_type
 from birdnet_go_display.config import AppConfig, friendly_source_name
 from birdnet_go_display.demo import demo_detections, demo_species_history
 from birdnet_go_display.models import Detection, SpeciesCard, utcnow
@@ -33,6 +33,7 @@ class DisplayEngine:
         self.songs = SongLibrary(self.data_dir / "audio")
         self.playback = PlaybackScheduler()
         self.call_type = CallTypeClassifier(self.data_dir / "models", self.data_dir / "audio")
+        self._configure_call_type()
         self.detections: list[Detection] = []
         self.cleared_special: set[str] = set()
         self.connected = False
@@ -54,13 +55,22 @@ class DisplayEngine:
         if self._client is not None:
             self._client.close()
             self._client = None
+        self._configure_call_type()
+        if config.call_type_enabled:
+            self.call_type.ensure_ready(True)
+        if config.demo_mode:
+            self.ingest(demo_detections())
 
     async def start(self) -> None:
         self._stop = asyncio.Event()
+        self.call_type.start()
+        if self.config.call_type_enabled:
+            self.call_type.ensure_ready(True)
         self._task = asyncio.create_task(self._run())
 
     async def stop(self) -> None:
         self._stop.set()
+        self.call_type.stop()
         if self._task is not None:
             self._task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -141,9 +151,11 @@ class DisplayEngine:
                 if detection.confidence < floor:
                     continue
                 if self.config.call_type_enabled:
-                    detection.call_type = self.call_type.classify(
-                        detection.scientific_name, detection.call_type
+                    detection.call_type = self._resolve_call_type(
+                        detection, by_id.get(detection.id)
                     )
+                else:
+                    detection.call_type = ""
                 if detection.id in by_id:
                     by_id[detection.id] = detection
                     continue
@@ -175,9 +187,7 @@ class DisplayEngine:
             )
             refreshed += len(added)
         if self.config.call_type_enabled:
-            self.call_type.rebuild_index_from_manifest(
-                [clip.to_dict() for clip in self.songs.load_manifest()]
-            )
+            self.call_type.rebuild_index(force=False)
         return {"refreshed_clips": refreshed, **self.songs.status()}
 
     def disk_usage(self) -> dict[str, Any]:
@@ -354,6 +364,47 @@ class DisplayEngine:
             return data, _image_type(data)
         placeholder = self.photos.placeholder_bytes()
         return placeholder, "image/svg+xml"
+
+    def _configure_call_type(self) -> None:
+        self.call_type.configure(
+            enabled=self.config.call_type_enabled,
+            demo_mode=self.config.demo_mode,
+            model_url=self.config.call_type_model_url,
+            min_similarity=self.config.call_type_min_confidence,
+            xenocanto_api_key=self.config.xenocanto_api_key,
+            fetch_clip=self._clip_bytes_for_classifier,
+            on_result=self._on_call_type_result,
+        )
+
+    def _resolve_call_type(self, detection: Detection, previous: Detection | None) -> str:
+        if detection.demo:
+            return normalize_call_type(detection.call_type) or detection.call_type
+        cached = self.call_type.cached(detection.id)
+        if cached is not None:
+            return cached
+        if previous is not None and previous.call_type:
+            return previous.call_type
+        self.call_type.enqueue(
+            detection_id=detection.id,
+            scientific_name=detection.scientific_name,
+            begin_time=detection.begin_time,
+            end_time=detection.end_time,
+        )
+        return ""
+
+    def _clip_bytes_for_classifier(self, detection_id: str) -> bytes | None:
+        result = self.clip_bytes(detection_id)
+        if result is None:
+            return None
+        return result[0]
+
+    def _on_call_type_result(self, detection_id: str, call_type: str) -> None:
+        with self._lock:
+            for detection in self.detections:
+                if detection.id == detection_id:
+                    detection.call_type = call_type
+                    break
+        self._publish()
 
     def clip_bytes(self, detection_id: str) -> tuple[bytes, str] | None:
         cached = self.cache.get(f"clip:{detection_id}", ".bin")

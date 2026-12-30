@@ -10,14 +10,51 @@
     "volume", "confidence_floor", "display_title", "layout_columns", "layout_density",
     "tile_size", "max_recent_cards", "font_scale", "new_window_hours", "now_window_seconds",
     "rare_return_months",
-    "cache_max_mb",
+    "cache_max_mb", "default_source_name", "call_type_model_url",
   ];
   var checks = ["demo_mode", "clock_24h", "call_type_enabled"];
+  var pollTimer = 0;
 
   function namesToText(map) {
     return Object.keys(map || {}).map(function (key) {
       return key + "=" + map[key];
     }).join("\n");
+  }
+
+  function setConfidence(value) {
+    var number = Number(value);
+    if (!isFinite(number)) number = 0.45;
+    number = Math.min(0.9, Math.max(0.2, number));
+    document.getElementById("call_type_min_confidence").value = String(number);
+    document.getElementById("call_type_min_confidence_number").value = number.toFixed(2);
+  }
+
+  function renderCallType(payload) {
+    document.getElementById("call-type-notice").textContent = payload.license_notice || "";
+    var ct = payload.call_type || {};
+    var runtime = ct.runtime_available ? "available" : "not installed";
+    document.getElementById("call-type-status").textContent =
+      "Runtime " + runtime + " · model " + (ct.model_status || (ct.model_present ? "present" : "Not downloaded"));
+    document.getElementById("call-type-index").textContent =
+      (ct.species_indexed || 0) + " species indexed · " +
+      (ct.reference_count || 0) + " reference embeddings" +
+      (ct.index_state && ct.index_state !== "idle" ? " · index " + ct.index_state : "");
+    document.getElementById("call-type-error").textContent = ct.last_error
+      ? "Last error: " + ct.last_error
+      : "";
+    document.getElementById("call-type-xc-note").textContent = ct.xenocanto_note || "";
+    var busy = ct.model_state === "downloading" || ct.index_state === "building";
+    if (busy && !pollTimer) {
+      pollTimer = window.setInterval(refreshStatus, 2000);
+    }
+    if (!busy && pollTimer) {
+      window.clearInterval(pollTimer);
+      pollTimer = 0;
+    }
+  }
+
+  function refreshStatus() {
+    fetch(url("api/admin/config")).then(function (res) { return res.json(); }).then(renderCallType);
   }
 
   function load() {
@@ -31,6 +68,7 @@
         var el = document.getElementById(name);
         if (el) el.checked = Boolean(config[name]);
       });
+      setConfidence(config.call_type_min_confidence == null ? 0.45 : config.call_type_min_confidence);
       document.getElementById("mic_friendly_names").value = namesToText(config.mic_friendly_names);
       document.getElementById("birdnet_api_token").placeholder = config.birdnet_api_token_set
         ? "Token saved · leave blank to keep"
@@ -45,11 +83,7 @@
       var songs = payload.songs || {};
       document.getElementById("song-status").textContent =
         (songs.clip_count || 0) + " clips · " + (songs.species_count || 0) + " species in the library";
-      document.getElementById("call-type-notice").textContent = payload.license_notice || "";
-      var ct = payload.call_type || {};
-      document.getElementById("call-type-status").textContent =
-        "Runtime " + (ct.runtime_available ? "available" : "not installed") +
-        " · model " + (ct.model_present ? "present" : "not downloaded");
+      renderCallType(payload);
     });
   }
 
@@ -63,6 +97,7 @@
     checks.forEach(function (name) {
       body[name] = document.getElementById(name).checked;
     });
+    body.call_type_min_confidence = Number(document.getElementById("call_type_min_confidence").value);
     body.mic_friendly_names = document.getElementById("mic_friendly_names").value;
     var token = document.getElementById("birdnet_api_token").value;
     var key = document.getElementById("xenocanto_api_key").value;
@@ -76,6 +111,13 @@
       document.getElementById("save-result").textContent = "Saved.";
       load();
     });
+  });
+
+  document.getElementById("call_type_min_confidence").addEventListener("input", function (event) {
+    setConfidence(event.target.value);
+  });
+  document.getElementById("call_type_min_confidence_number").addEventListener("input", function (event) {
+    setConfidence(event.target.value);
   });
 
   document.getElementById("test-connection").addEventListener("click", function () {
@@ -99,6 +141,14 @@
   document.getElementById("refresh-songs").addEventListener("click", function () {
     document.getElementById("song-status").textContent = "Refreshing…";
     fetch(url("api/admin/songs/refresh"), { method: "POST" }).then(load);
+  });
+  document.getElementById("rebuild-call-type").addEventListener("click", function () {
+    document.getElementById("call-type-index").textContent = "Rebuilding Call Type index…";
+    fetch(url("api/admin/call-type/rebuild"), { method: "POST" }).then(function (res) {
+      return res.json();
+    }).then(function (payload) {
+      renderCallType({ call_type: payload.call_type || {}, license_notice: document.getElementById("call-type-notice").textContent });
+    });
   });
 
   load();

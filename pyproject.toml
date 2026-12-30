@@ -31,11 +31,16 @@ dependencies = [
 dev = [
   "pytest>=8.3.0",
   "ruff>=0.8.0",
+  "numpy>=1.26",
 ]
-# Optional Call Type support (off by default). Not installed in the Step 1 image.
+# Optional Call Type support (off by default). Installed in the container image.
+call-type = [
+  "numpy>=1.26",
+  "onnxruntime>=1.18",
+]
 calltype = [
-  "numpy>=2.0.0",
-  "onnxruntime>=1.19.0",
+  "numpy>=1.26",
+  "onnxruntime>=1.18",
 ]
 
 [project.scripts]

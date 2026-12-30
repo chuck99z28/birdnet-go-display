@@ -50,6 +50,8 @@ class Detection:
     spectrogram_path: str = ""
     species_code: str = ""
     call_type: str = ""
+    begin_time: float | None = None
+    end_time: float | None = None
     demo: bool = False
 
     def to_dict(self) -> dict[str, Any]:
