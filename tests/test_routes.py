@@ -12,7 +12,8 @@ def test_display_route_renders_live_shell(client: TestClient) -> None:
     body = response.text
     assert "Sound off" in body
     assert "heard" not in body.lower()
-    assert "static/js/display.js" in body
+    assert "static/js/display.js?v=" in body
+    assert "static/css/app.css?v=" in body
     assert 'id="overlay-clip-status"' in body
     assert 'aria-label="Admin settings"' in body
     assert "⚙" in body
@@ -29,6 +30,10 @@ def test_display_route_renders_live_shell(client: TestClient) -> None:
     assert "Bird Tile Size" in admin.text
     assert 'id="tile_size"' in admin.text
     assert 'id="max_recent_cards"' in admin.text
+    assert 'id="default_source_name"' in admin.text
+    assert 'id="call_type_min_confidence"' in admin.text
+    assert 'id="call_type_model_url"' in admin.text
+    assert 'id="rebuild-call-type"' in admin.text
 
 
 def test_admin_route_renders_settings(client: TestClient) -> None:
@@ -54,6 +59,12 @@ def test_static_assets_are_served(client: TestClient) -> None:
     assert css.status_code == 200
     assert js.status_code == 200
     assert "text/css" in css.headers["content-type"]
+    assert css.headers.get("cache-control") == "no-cache"
+    assert js.headers.get("cache-control") == "no-cache"
+    busted = client.get("/static/js/display.js?v=0.2.0-dev")
+    assert busted.status_code == 200
+    html = client.get("/")
+    assert html.headers.get("cache-control") == "no-cache"
     stylesheet = css.text
     assert "grid-auto-rows: minmax(0, 1fr)" not in stylesheet
     assert "overflow-y: auto" in stylesheet
@@ -71,6 +82,11 @@ def test_static_assets_are_served(client: TestClient) -> None:
     assert "special-grid" not in script
     assert "Backyard Birds" not in script
     assert ".card-clear" in stylesheet
+    assert "timeAgo" not in script
+    assert 'class="ago"' not in script
+    assert "min ago" not in script
+    assert ".ago" not in stylesheet
+    assert "● Now" in script
 
 
 def test_display_api_and_demo_media(client: TestClient) -> None:

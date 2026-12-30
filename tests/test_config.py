@@ -20,6 +20,9 @@ def test_config_defaults_are_safe_and_blank(isolated_env: Path) -> None:
     assert config.now_window_seconds == 90
     assert config.cache_max_mb == 300
     assert config.call_type_enabled is False
+    assert config.call_type_min_confidence == 0.45
+    assert config.call_type_model_url == ""
+    assert config.default_source_name == ""
     assert config.demo_mode is False
     assert config.display_title == "birdnet-go-display"
     assert config.port == 8090

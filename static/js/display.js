@@ -67,15 +67,6 @@
     });
   }
 
-  function timeAgo(iso) {
-    var then = new Date(iso).getTime();
-    var delta = Math.max(0, Math.round((Date.now() - then) / 1000));
-    if (delta < 60) return delta + "s ago";
-    if (delta < 3600) return Math.round(delta / 60) + " min ago";
-    if (delta < 86400) return Math.round(delta / 3600) + "h ago";
-    return Math.round(delta / 86400) + "d ago";
-  }
-
   function formatStamp(iso, clock24) {
     var date = new Date(iso);
     return date.toLocaleTimeString(undefined, {
@@ -124,7 +115,6 @@
       '" data-sci="' + escapeHtml(card.scientific_name) + '">' +
       '<div class="photo-wrap">' +
       '<img src="' + url(card.photo_url) + '" alt="' + escapeHtml(card.common_name) + '" />' +
-      '<span class="ago">' + timeAgo(card.timestamp) + "</span>" +
       '<div class="tags">' + tags.join("") + "</div>" +
       clearBtn +
       "</div>" +

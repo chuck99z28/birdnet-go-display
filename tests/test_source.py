@@ -84,6 +84,27 @@ def test_populated_source_still_renders_in_display_api(isolated_env: Path) -> No
     assert card["source_label"] == "Garden mic"
 
 
+def test_default_source_name_fills_blank_source(isolated_env: Path) -> None:
+    config = with_overrides(
+        load_config(),
+        demo_mode=False,
+        data_dir=isolated_env,
+        default_source_name="Kitchen window",
+    )
+    engine = DisplayEngine(config)
+    engine.ingest([_detection(source="")])
+    card = engine.snapshot()["recent"][0]
+    assert card["source"] == ""
+    assert card["source_label"] == "Kitchen window"
+
+
+def test_blank_default_source_name_keeps_source_hidden(isolated_env: Path) -> None:
+    engine = _live_engine(isolated_env)
+    engine.ingest([_detection(source="")])
+    card = engine.snapshot()["recent"][0]
+    assert card["source_label"] == ""
+
+
 def test_display_js_hides_blank_and_unknown_source(client: TestClient) -> None:
     script = client.get("/static/js/display.js").text
     assert "visibleSource" in script

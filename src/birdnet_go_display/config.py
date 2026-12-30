@@ -39,6 +39,9 @@ DEFAULTS: dict[str, Any] = {
     "font_scale": 1.0,
     "clock_24h": False,
     "call_type_enabled": False,
+    "call_type_min_confidence": 0.45,
+    "call_type_model_url": "",
+    "default_source_name": "",
     "demo_mode": False,
     "display_title": "birdnet-go-display",
     "mic_friendly_names": {},
@@ -71,6 +74,9 @@ _ENV_MAP: dict[str, str] = {
     "FONT_SCALE": "font_scale",
     "CLOCK_24H": "clock_24h",
     "CALL_TYPE_ENABLED": "call_type_enabled",
+    "CALL_TYPE_MIN_CONFIDENCE": "call_type_min_confidence",
+    "CALL_TYPE_MODEL_URL": "call_type_model_url",
+    "DEFAULT_SOURCE_NAME": "default_source_name",
     "DEMO_MODE": "demo_mode",
     "DISPLAY_TITLE": "display_title",
     "HOST": "host",
@@ -93,7 +99,7 @@ _INT_FIELDS = {
     "max_recent_cards",
     "port",
 }
-_FLOAT_FIELDS = {"confidence_floor", "volume", "font_scale"}
+_FLOAT_FIELDS = {"confidence_floor", "volume", "font_scale", "call_type_min_confidence"}
 _SECRET_FIELDS = {"birdnet_api_token", "xenocanto_api_key"}
 _TILE_SIZES = {"small", "medium", "large"}
 _LAYOUT_DENSITIES = {"compact", "comfortable", "roomy"}
@@ -127,6 +133,9 @@ class AppConfig:
     font_scale: float
     clock_24h: bool
     call_type_enabled: bool
+    call_type_min_confidence: float
+    call_type_model_url: str
+    default_source_name: str
     demo_mode: bool
     display_title: str
     mic_friendly_names: dict[str, str]
@@ -221,7 +230,10 @@ def with_overrides(config: AppConfig, **changes: Any) -> AppConfig:
 def friendly_source_name(config: AppConfig, source: str) -> str:
     text = str(source or "").strip()
     if not text or text.lower() == "unknown source":
-        return ""
+        fallback = str(config.default_source_name or "").strip()
+        if not fallback or fallback.lower() == "unknown source":
+            return ""
+        return fallback
     mapped = config.mic_friendly_names.get(text)
     return mapped if mapped else text
 
@@ -279,7 +291,10 @@ def _coerce_value(field_name: str, value: Any) -> Any:
             return min(100, max(1, number))
         return number
     if field_name in _FLOAT_FIELDS:
-        return float(value)
+        number = float(value)
+        if field_name == "call_type_min_confidence":
+            return min(0.90, max(0.20, number))
+        return number
     if field_name == "mic_friendly_names":
         if isinstance(value, dict):
             return value

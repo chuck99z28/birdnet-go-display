@@ -171,7 +171,31 @@ def normalize_detection(raw: Any) -> Detection:
         clip_path=f"/api/v2/audio/{detection_id}" if detection_id else clip,
         spectrogram_path=f"/api/v2/spectrogram/{detection_id}" if detection_id else "",
         species_code=str(item.get("speciesCode") or item.get("species_code") or ""),
+        begin_time=_clip_offset(
+            item.get("begin_time")
+            or item.get("beginTime")
+            or item.get("clipBegin")
+            or item.get("clip_begin")
+        ),
+        end_time=_clip_offset(
+            item.get("end_time")
+            or item.get("endTime")
+            or item.get("clipEnd")
+            or item.get("clip_end")
+        ),
     )
+
+
+def _clip_offset(value: Any) -> float | None:
+    if value in (None, ""):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if 0.0 <= number <= 600.0:
+        return number
+    return None
 
 
 def _source_name(item: dict[str, Any]) -> str:

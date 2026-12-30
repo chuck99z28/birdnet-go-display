@@ -23,6 +23,9 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv("BIRDNET_URL", raising=False)
     monkeypatch.delenv("XENOCANTO_API_KEY", raising=False)
     monkeypatch.delenv("CALL_TYPE_ENABLED", raising=False)
+    monkeypatch.delenv("CALL_TYPE_MIN_CONFIDENCE", raising=False)
+    monkeypatch.delenv("CALL_TYPE_MODEL_URL", raising=False)
+    monkeypatch.delenv("DEFAULT_SOURCE_NAME", raising=False)
     monkeypatch.delenv("CACHE_MAX_MB", raising=False)
     return data_dir
 

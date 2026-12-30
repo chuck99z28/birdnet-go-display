@@ -27,6 +27,10 @@
           </label>
           <button type="button" id="test-connection">Test Connection</button>
           <p class="hint" id="test-result"></p>
+          <label>Default source name
+            <input name="default_source_name" id="default_source_name" placeholder="Leave blank to hide missing mic names" />
+          </label>
+          <p class="hint">Used only when BirdNET-Go does not send a source, mic, or node name.</p>
           <label class="check"><input type="checkbox" name="demo_mode" id="demo_mode" /> Demo Mode (fictional sample detections)</label>
         </section>
 
@@ -125,8 +129,21 @@
         <section class="panel">
           <h2>Optional Call Type</h2>
           <label class="check"><input type="checkbox" name="call_type_enabled" id="call_type_enabled" /> Enable Call Type (off by default)</label>
+          <label>Call Type minimum confidence
+            <span class="confidence-row">
+              <input type="range" name="call_type_min_confidence" id="call_type_min_confidence" min="0.20" max="0.90" step="0.01" />
+              <input type="number" id="call_type_min_confidence_number" min="0.20" max="0.90" step="0.01" />
+            </span>
+          </label>
+          <label>Model URL override
+            <input name="call_type_model_url" id="call_type_model_url" placeholder="Leave blank for the default BirdNET v2.4 embeddings ONNX URL" />
+          </label>
           <p class="hint" id="call-type-notice"></p>
           <p class="hint" id="call-type-status"></p>
+          <p class="hint" id="call-type-index"></p>
+          <p class="hint" id="call-type-error"></p>
+          <p class="hint" id="call-type-xc-note"></p>
+          <button type="button" id="rebuild-call-type">Rebuild Call Type Index</button>
         </section>
 
         <div class="admin-actions">

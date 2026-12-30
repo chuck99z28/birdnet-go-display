@@ -31,9 +31,14 @@ dependencies that Step 1 already relies on or that later steps will call.
 ### BirdNET
 
 - **Role:** Optional local Call Type classification. When a user **explicitly
-  enables** Call Type in `/admin` (off by default), a later step may download
-  the BirdNET v2.4 embeddings ONNX model at runtime. The model is **never
-  bundled** in this repository or in the default container image.
+  enables** Call Type in `/admin` (off by default), the sidecar downloads the
+  BirdNET v2.4 embeddings ONNX model at runtime into `/data/models/`. The model
+  is **never bundled** in this repository or in the container image.
+- **Default model URL:**
+  `https://huggingface.co/biodiversica/BirdNET-onnx-backbone/resolve/main/model_backbone.onnx`
+  (BirdNET v2.4 embeddings backbone: input `INPUT` `[batch, 144000]`, output
+  `embedding` `[batch, 1024]`). Users may override the URL in `/admin` or with
+  `CALL_TYPE_MODEL_URL`.
 - **Developed by:** K. Lisa Yang Center for Conservation Bioacoustics at the
   Cornell Lab of Ornithology and Chemnitz University of Technology.
 - **BirdNET-Analyzer source license:** MIT.
@@ -106,8 +111,9 @@ in this repository.
 
 ### ONNX Runtime (optional)
 
-- **Role:** Optional inference runtime for Call Type, installed only when that
-  feature is enabled.
+- **Role:** Inference runtime for optional Call Type. The container image
+  installs ONNX Runtime so the feature can run after a user opts in; Call Type
+  itself stays off until enabled.
 - **License:** MIT
 - **Project:** https://github.com/microsoft/onnxruntime
 
