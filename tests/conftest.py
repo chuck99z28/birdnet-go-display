@@ -1,4 +1,4 @@
-"""Shared fixtures for the Step 1 test suite."""
+"""Shared fixtures for the display test suite."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from birdnet_go_display.app import create_app
-from birdnet_go_display.config import load_config
+from birdnet_go_display.config import load_config, with_overrides
 
 
 @pytest.fixture
@@ -19,6 +19,7 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     data_dir.mkdir()
     monkeypatch.setenv("DATA_DIR", str(data_dir))
     monkeypatch.setenv("CONFIG_PATH", str(data_dir / "config.json"))
+    monkeypatch.delenv("DEMO_MODE", raising=False)
     monkeypatch.delenv("BIRDNET_URL", raising=False)
     monkeypatch.delenv("XENOCANTO_API_KEY", raising=False)
     monkeypatch.delenv("CALL_TYPE_ENABLED", raising=False)
@@ -28,7 +29,7 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def client(isolated_env: Path) -> Iterator[TestClient]:
-    config = load_config()
+    config = with_overrides(load_config(), demo_mode=True)
     app = create_app(config)
     with TestClient(app) as test_client:
         yield test_client

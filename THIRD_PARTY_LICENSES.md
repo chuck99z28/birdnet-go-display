@@ -144,7 +144,7 @@ in this repository.
 | Tool | License | Role |
 | --- | --- | --- |
 | [pytest](https://github.com/pytest-dev/pytest) | MIT | Unit tests |
-| [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | FastAPI / Starlette test client |
+| [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | BirdNET-Go, Xeno-canto, and Wikimedia HTTP client |
 | [Ruff](https://github.com/astral-sh/ruff) | MIT | Linter |
 | [Hatchling](https://github.com/pypa/hatch) | MIT | Build backend |
 | [Gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Secret scanning in CI |
@@ -152,9 +152,9 @@ in this repository.
 
 ## Home Assistant
 
-A later step will add a thin Home Assistant App / Ingress wrapper. Home
-Assistant itself is Apache-2.0. This repository does not vendor Home Assistant
-and does not require a custom Lovelace card.
+This repository includes a thin Home Assistant App / Ingress wrapper under
+`birdnet-go-display/`. Home Assistant itself is Apache-2.0. This project does
+not vendor Home Assistant and does not require a custom Lovelace card.
 
 ## What this repository does not contain
 

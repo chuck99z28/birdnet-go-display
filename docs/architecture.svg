@@ -131,8 +131,8 @@
   <text class="p" x="496" y="728">BirdNET-Go URL, Xeno-canto key, mic names, confidence, song timings,</text>
   <text class="p" x="496" y="746">quiet hours, volume, cache cap, layout density, and Call Type toggle.</text>
 
-  <text class="tiny" x="454" y="788">Config: environment variables and /data/config.json  ·  non-root container  ·  health check on /health</text>
-  <text class="tiny" x="454" y="808">Card states later: First time! / New · Rare · Now · Playing · Alarm</text>
+  <text class="tiny" x="454" y="788">Config: env, /data/options.json, and /data/config.json  ·  non-root  ·  /health</text>
+  <text class="tiny" x="454" y="808">Card states: Alarm · Playing · Now · First time! / New · Rare</text>
   <text class="tiny" x="454" y="828">Tap a card to hear the original clip and pause reference-song playback.</text>
 
   <!-- Arrow center to right -->
@@ -177,7 +177,7 @@
 
   <!-- Legend -->
   <rect x="56" y="872" width="1448" height="116" rx="18" fill="#0f172a" stroke="#1e293b"/>
-  <text class="col" x="76" y="900">CARD LANGUAGE  ·  LATER STEPS</text>
+  <text class="col" x="76" y="900">CARD LANGUAGE</text>
 
   <rect x="76" y="918" width="250" height="50" rx="12" fill="#1e293b" stroke="#f8fafc"/>
   <text class="legend" x="92" y="940">First time! / New</text>
@@ -199,5 +199,5 @@
   <text class="legend" x="1096" y="940">Alarm</text>
   <text class="tiny" x="1096" y="956">Red flash · highest priority</text>
 
-  <text class="tiny" x="76" y="1014">birdnet-go-display is not affiliated with or endorsed by BirdNET or BirdNET-Go. Step 1 ships the scaffold, health check, and placeholder pages.</text>
+  <text class="tiny" x="76" y="1014">birdnet-go-display is not affiliated with or endorsed by BirdNET or BirdNET-Go. Sound on / Sound off unlocks tablet audio.</text>
 </svg>

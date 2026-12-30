@@ -1,0 +1,394 @@
+"""Sidecar runtime: detections, cards, cache, songs, playback, and optional Call Type."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import threading
+from collections import defaultdict
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from birdnet_go_display.birdnet_client import BirdNetGoClient
+from birdnet_go_display.cache import LruCache
+from birdnet_go_display.call_type import CallTypeClassifier, is_alarm_call
+from birdnet_go_display.config import AppConfig, friendly_source_name
+from birdnet_go_display.demo import demo_detections, demo_species_history
+from birdnet_go_display.models import Detection, SpeciesCard, utcnow
+from birdnet_go_display.photos import PhotoStore, fetch_species_photo
+from birdnet_go_display.playback import PlaybackScheduler
+from birdnet_go_display.songs import SongLibrary, refresh_species_songs
+
+
+class DisplayEngine:
+    def __init__(self, config: AppConfig) -> None:
+        self.config = config
+        self.data_dir = _writable_data_dir(config.data_dir)
+        self.cache = LruCache(self.data_dir / "cache", config.cache_max_mb * 1024 * 1024)
+        self.photo_cache = LruCache(
+            self.data_dir / "photos", config.photo_cache_max_mb * 1024 * 1024
+        )
+        self.photos = PhotoStore(self.photo_cache)
+        self.songs = SongLibrary(self.data_dir / "audio")
+        self.playback = PlaybackScheduler()
+        self.call_type = CallTypeClassifier(self.data_dir / "models", self.data_dir / "audio")
+        self.detections: list[Detection] = []
+        self.cleared_special: set[str] = set()
+        self.connected = False
+        self.last_error = ""
+        self._lock = threading.Lock()
+        self._subscribers: list[asyncio.Queue] = []
+        self._task: asyncio.Task | None = None
+        self._stop = asyncio.Event()
+        self._client: BirdNetGoClient | None = None
+        if config.demo_mode:
+            self.ingest(demo_detections())
+
+    def update_config(self, config: AppConfig) -> None:
+        self.config = config
+        self.cache.set_max_bytes(config.cache_max_mb * 1024 * 1024)
+        self.photo_cache.set_max_bytes(config.photo_cache_max_mb * 1024 * 1024)
+        if self._client is not None:
+            self._client.close()
+            self._client = None
+
+    async def start(self) -> None:
+        self._stop = asyncio.Event()
+        self._task = asyncio.create_task(self._run())
+
+    async def stop(self) -> None:
+        self._stop.set()
+        if self._task is not None:
+            self._task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._task
+        if self._client is not None:
+            self._client.close()
+
+    def subscribe(self) -> asyncio.Queue:
+        queue: asyncio.Queue = asyncio.Queue(maxsize=8)
+        self._subscribers.append(queue)
+        return queue
+
+    def unsubscribe(self, queue: asyncio.Queue) -> None:
+        if queue in self._subscribers:
+            self._subscribers.remove(queue)
+
+    def snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            cards = self._build_cards()
+        recent = [card for card in cards if not (card.is_new or card.is_rare)]
+        special = [card for card in cards if card.is_new or card.is_rare]
+        recent.sort(key=lambda card: card.last_detection.timestamp, reverse=True)
+        special.sort(key=lambda card: card.last_detection.timestamp, reverse=True)
+        today_species = {card.scientific_name for card in cards}
+        today_detections = sum(card.today_count for card in cards)
+        playback = self.playback.snapshot()
+        return {
+            "title": self.config.display_title,
+            "demo_mode": self.config.demo_mode,
+            "connected": self.connected or self.config.demo_mode,
+            "last_error": self.last_error,
+            "species_today": len(today_species),
+            "detections_today": today_detections,
+            "recent": [self._public_card(card) for card in recent[:20]],
+            "special": [self._public_card(card) for card in special],
+            "playback": playback,
+            "layout": {
+                "columns": self.config.layout_columns,
+                "density": self.config.layout_density,
+                "font_scale": self.config.font_scale,
+                "clock_24h": self.config.clock_24h,
+            },
+            "volume": self.config.volume,
+            "call_type_enabled": self.config.call_type_enabled,
+            "now_window_seconds": self.config.now_window_seconds,
+        }
+
+    def _public_card(self, card: SpeciesCard) -> dict[str, Any]:
+        payload = card.to_dict()
+        if not self.config.call_type_enabled:
+            payload["call_type"] = ""
+            payload["is_alarm"] = False
+            if payload.get("highlight") == "alarm":
+                payload["highlight"] = _highlight(
+                    False, card.is_playing, card.is_now, card.is_new or card.is_rare
+                )
+        return payload
+
+    def clear_special(self, scientific_name: str | None = None) -> None:
+        with self._lock:
+            if scientific_name:
+                self.cleared_special.add(scientific_name)
+            else:
+                for card in self._build_cards():
+                    if card.is_new or card.is_rare:
+                        self.cleared_special.add(card.scientific_name)
+        self._publish()
+
+    def ingest(self, detections: list[Detection]) -> None:
+        floor = self.config.confidence_floor
+        with self._lock:
+            by_id = {item.id: item for item in self.detections}
+            for detection in detections:
+                if detection.confidence < floor:
+                    continue
+                if self.config.call_type_enabled:
+                    detection.call_type = self.call_type.classify(
+                        detection.scientific_name, detection.call_type
+                    )
+                if detection.id in by_id:
+                    by_id[detection.id] = detection
+                    continue
+                by_id[detection.id] = detection
+                self.playback.enqueue(
+                    detection.scientific_name,
+                    detection.common_name,
+                    max_queue=self.config.song_max_queue,
+                    cooldown_seconds=self.config.song_cooldown_seconds,
+                )
+            self.detections = list(by_id.values())
+            cutoff = utcnow() - timedelta(days=2)
+            self.detections = [item for item in self.detections if item.timestamp >= cutoff]
+        self._publish()
+
+    def refresh_songs_for_visible(self) -> dict[str, Any]:
+        cards = self.snapshot()["recent"] + self.snapshot()["special"]
+        refreshed = 0
+        for card in cards:
+            added = refresh_species_songs(
+                self.songs,
+                common_name=card["common_name"],
+                scientific_name=card["scientific_name"],
+                api_key=self.config.xenocanto_api_key,
+                max_seconds=self.config.song_max_seconds,
+            )
+            refreshed += len(added)
+        if self.config.call_type_enabled:
+            self.call_type.rebuild_index_from_manifest(
+                [clip.to_dict() for clip in self.songs.load_manifest()]
+            )
+        return {"refreshed_clips": refreshed, **self.songs.status()}
+
+    def disk_usage(self) -> dict[str, Any]:
+        return {
+            "cache_bytes": self.cache.usage_bytes(),
+            "photo_bytes": self.photo_cache.usage_bytes(),
+            "cache_max_mb": self.config.cache_max_mb,
+            "photo_cache_max_mb": self.config.photo_cache_max_mb,
+            "songs": self.songs.status(),
+        }
+
+    def clear_caches(self) -> None:
+        self.cache.clear()
+        self.photo_cache.clear()
+
+    async def _run(self) -> None:
+        while not self._stop.is_set():
+            try:
+                await self._refresh_detections()
+                self._tick_playback()
+                self._publish()
+            except Exception as exc:
+                self.last_error = str(exc)
+            try:
+                await asyncio.wait_for(self._stop.wait(), timeout=2.0)
+            except TimeoutError:
+                continue
+
+    async def _refresh_detections(self) -> None:
+        if self.config.demo_mode:
+            self.connected = True
+            self.last_error = ""
+            self.ingest(demo_detections())
+            return
+        client = self._ensure_client()
+        detections = await asyncio.to_thread(client.recent_detections, 80)
+        if detections:
+            self.connected = True
+            self.last_error = ""
+            self.ingest(detections)
+        else:
+            probe = await asyncio.to_thread(client.test_connection)
+            self.connected = bool(probe.get("ok"))
+            if not self.connected:
+                self.last_error = "BirdNET-Go is unreachable"
+
+    def _tick_playback(self) -> None:
+        self.playback.expire(self.config.song_expiry_seconds)
+        self.playback.tick(
+            gap_seconds=self.config.song_gap_seconds,
+            max_seconds=self.config.song_max_seconds,
+            quiet_start=self.config.quiet_hours_start,
+            quiet_end=self.config.quiet_hours_end,
+            pick_clip=self.songs.pick_clip,
+        )
+
+    def _ensure_client(self) -> BirdNetGoClient:
+        if self._client is None:
+            self._client = BirdNetGoClient(
+                self.config.birdnet_url, api_token=self.config.birdnet_api_token
+            )
+        return self._client
+
+    def _build_cards(self) -> list[SpeciesCard]:
+        now = utcnow()
+        grouped: dict[str, list[Detection]] = defaultdict(list)
+        for detection in self.detections:
+            grouped[detection.scientific_name].append(detection)
+        history = demo_species_history() if self.config.demo_mode else {}
+        playing_name = ""
+        if self.playback.current:
+            playing_name = self.playback.current.scientific_name
+        cards: list[SpeciesCard] = []
+        today = now.date().isoformat()
+        for scientific, items in grouped.items():
+            items.sort(key=lambda item: item.timestamp, reverse=True)
+            latest = items[0]
+            today_count = sum(1 for item in items if item.timestamp.date().isoformat() == today)
+            meta = history.get(scientific, {})
+            first_seen = str(meta.get("first_seen") or latest.timestamp.date().isoformat())
+            all_time = int(meta.get("all_time") or len(items))
+            prior = str(meta.get("prior") or "")
+            is_new = first_seen == today or (
+                latest.timestamp >= now - timedelta(hours=self.config.new_window_hours)
+                and all_time <= today_count
+            )
+            is_rare = _is_rare_return(prior, today, self.config.rare_return_months)
+            if scientific in self.cleared_special:
+                is_new = False
+                is_rare = False
+            age = (now - latest.timestamp).total_seconds()
+            is_now = age <= self.config.now_window_seconds
+            is_playing = scientific == playing_name
+            is_alarm = self.config.call_type_enabled and is_alarm_call(latest.call_type)
+            card = SpeciesCard(
+                scientific_name=scientific,
+                common_name=latest.common_name,
+                last_detection=latest,
+                today_count=today_count or 1,
+                all_time_count=all_time,
+                first_seen=first_seen,
+                last_seen_before_today=prior,
+                is_new=is_new,
+                is_rare=is_rare,
+                is_now=is_now,
+                is_playing=is_playing,
+                is_alarm=is_alarm,
+                photo_url=f"api/photos/{scientific}",
+                source_label=friendly_source_name(self.config, latest.source),
+                highlight=_highlight(is_alarm, is_playing, is_now, is_new or is_rare),
+            )
+            cards.append(card)
+        return cards
+
+    def photo_bytes(self, scientific_name: str) -> tuple[bytes, str]:
+        cached = self.photos.get_cached(scientific_name)
+        if cached is not None:
+            return cached.read_bytes(), _image_type(cached.read_bytes())
+        data = None
+        if not self.config.demo_mode:
+            data = fetch_species_photo(
+                scientific_name,
+                birdnet_url=self.config.birdnet_url,
+                api_token=self.config.birdnet_api_token,
+            )
+        if data:
+            self.photos.store(scientific_name, data)
+            return data, _image_type(data)
+        placeholder = self.photos.placeholder_bytes()
+        return placeholder, "image/svg+xml"
+
+    def clip_bytes(self, detection_id: str) -> tuple[bytes, str] | None:
+        cached = self.cache.get(f"clip:{detection_id}", ".bin")
+        if cached is not None:
+            data = cached.read_bytes()
+            return data, "audio/mpeg"
+        if self.config.demo_mode or detection_id.startswith("demo-"):
+            return None
+        client = self._ensure_client()
+        try:
+            data, content_type = client.fetch_bytes(client.audio_url(detection_id))
+        except Exception:
+            return None
+        self.cache.put_bytes(f"clip:{detection_id}", data, ".bin")
+        return data, content_type
+
+    def spectrogram_bytes(self, detection_id: str) -> tuple[bytes, str] | None:
+        cached = self.cache.get(f"spec:{detection_id}", ".bin")
+        if cached is not None:
+            return cached.read_bytes(), "image/png"
+        if self.config.demo_mode or detection_id.startswith("demo-"):
+            return None
+        client = self._ensure_client()
+        try:
+            data, content_type = client.fetch_bytes(client.spectrogram_url(detection_id))
+        except Exception:
+            return None
+        self.cache.put_bytes(f"spec:{detection_id}", data, ".bin")
+        return data, content_type
+
+    def song_file(self, filename: str) -> Path | None:
+        safe = Path(filename).name
+        path = self.songs.audio_dir / safe
+        return path if path.is_file() else None
+
+    def _publish(self) -> None:
+        payload = self.snapshot()
+        for queue in list(self._subscribers):
+            if queue.full():
+                with contextlib.suppress(asyncio.QueueEmpty):
+                    queue.get_nowait()
+            try:
+                queue.put_nowait(payload)
+            except asyncio.QueueFull:
+                continue
+
+
+def _writable_data_dir(preferred: Path) -> Path:
+    try:
+        preferred.mkdir(parents=True, exist_ok=True)
+        probe = preferred / ".write-test"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        return preferred
+    except OSError:
+        fallback = Path.cwd() / "data"
+        fallback.mkdir(parents=True, exist_ok=True)
+        return fallback
+
+
+def _highlight(is_alarm: bool, is_playing: bool, is_now: bool, is_special: bool) -> str:
+    if is_alarm:
+        return "alarm"
+    if is_playing:
+        return "playing"
+    if is_now:
+        return "now"
+    if is_special:
+        return "special"
+    return ""
+
+
+def _is_rare_return(prior: str, today: str, months: int) -> bool:
+    if not prior:
+        return False
+    try:
+        previous = datetime.fromisoformat(prior).date()
+        current = datetime.fromisoformat(today).date()
+    except ValueError:
+        return False
+    return (current - previous).days >= max(1, months) * 30
+
+
+def _image_type(data: bytes) -> str:
+    if data.startswith(b"\x89PNG"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8"):
+        return "image/jpeg"
+    if data.lstrip().startswith(b"<svg"):
+        return "image/svg+xml"
+    if data.startswith(b"RIFF"):
+        return "image/webp"
+    return "application/octet-stream"

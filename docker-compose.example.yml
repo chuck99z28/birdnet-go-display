@@ -14,8 +14,9 @@ services:
       BIRDNET_URL: http://birdnet-go.local:8080
       # Optional. Leave blank to use the Wikimedia Commons fallback later.
       XENOCANTO_API_KEY: ""
-      CACHE_MAX_MB: "350"
+      CACHE_MAX_MB: "300"
       CALL_TYPE_ENABLED: "false"
+      # DEMO_MODE: "true"
     volumes:
       # Named volume (default). Swap for a bind mount if you prefer:
       # - ./data:/data

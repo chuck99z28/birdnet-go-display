@@ -1,29 +1,53 @@
-"""Placeholder display and admin routes."""
+"""Display, admin, Ingress, and media routes."""
 
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
 
-def test_display_placeholder_route(client: TestClient) -> None:
+def test_display_route_renders_live_shell(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
-    body = response.text.lower()
-    assert "birdnet-go-display" in body
-    assert "placeholder" in body or "coming soon" in body
+    body = response.text
+    assert "Sound off" in body
+    assert "heard" not in body.lower()
+    assert "static/js/display.js" in body
 
 
-def test_admin_placeholder_route(client: TestClient) -> None:
+def test_admin_route_renders_settings(client: TestClient) -> None:
     response = client.get("/admin")
     assert response.status_code == 200
-    assert "text/html" in response.headers["content-type"]
     body = response.text.lower()
     assert "admin" in body
-    assert "birdnet-go.local:8080" in body
+    assert "birdnet-go" in body
+    assert "test connection" in body
 
 
-def test_static_stylesheet_is_served(client: TestClient) -> None:
-    response = client.get("/static/css/app.css")
+def test_ingress_injects_base_href(client: TestClient) -> None:
+    response = client.get("/", headers={"X-Ingress-Path": "/api/hassio_ingress/example"})
     assert response.status_code == 200
-    assert "text/css" in response.headers["content-type"]
+    assert '<base href="/api/hassio_ingress/example/">' in response.text
+    admin = client.get("/admin", headers={"X-Ingress-Path": "/api/hassio_ingress/example"})
+    assert '<base href="/api/hassio_ingress/example/">' in admin.text
+
+
+def test_static_assets_are_served(client: TestClient) -> None:
+    css = client.get("/static/css/app.css")
+    js = client.get("/static/js/display.js")
+    assert css.status_code == 200
+    assert js.status_code == 200
+    assert "text/css" in css.headers["content-type"]
+
+
+def test_display_api_and_demo_media(client: TestClient) -> None:
+    snapshot = client.get("/api/display")
+    assert snapshot.status_code == 200
+    payload = snapshot.json()
+    assert "recent" in payload
+    photo = client.get("/api/photos/Bubo virginianus")
+    assert photo.status_code == 200
+    clip = client.get("/api/clips/demo-1")
+    assert clip.status_code == 200
+    spec = client.get("/api/spectrograms/demo-1")
+    assert spec.status_code == 200

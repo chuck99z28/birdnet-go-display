@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "birdnet-go-display"
-version = "0.1.0.dev0"
+version = "0.2.0.dev0"
 description = "Family-friendly living-room wall display and reference-song player sidecar for BirdNET-Go"
 readme = "README.md"
 license = { text = "MIT" }
@@ -24,11 +24,11 @@ classifiers = [
 dependencies = [
   "fastapi>=0.115.0",
   "uvicorn[standard]>=0.32.0",
+  "httpx>=0.27.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-  "httpx>=0.27.0",
   "pytest>=8.3.0",
   "ruff>=0.8.0",
 ]

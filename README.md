@@ -13,16 +13,15 @@ BirdNET-Go already listens to a backyard microphone or RTSP stream and identifie
 - Live species cards with clear borders: **First time! / New**, **Rare**, **Now**, **Playing**, and optional **Alarm**
 - Automatic reference-song playback with no local species model required
 - Tap-to-hear of the original BirdNET-Go clip, with a live spectrogram / audio analyzer view
-- An `/admin` page (direct or later through Home Assistant Ingress) for the everyday knobs
+- An `/admin` page (direct or through Home Assistant Ingress) for the everyday knobs
 - A size-capped cache so Raspberry Pi SD cards and HA Green eMMC stay healthy
-
-Step 1 is the clean repository scaffold: health check, placeholder `/` and `/admin` pages, licensing, Docker, and CI. Live cards, songs, and the full admin surface land in later steps.
+- A Demo Mode with fictional sample detections for previewing the UI without a live BirdNET-Go server
 
 ## Architecture
 
 ![End-to-end architecture flow](docs/architecture.svg)
 
-Birds are heard by a backyard mic or RTSP stream. BirdNET-Go identifies them and serves detections, clips, and spectrograms at `http://birdnet-go.local:8080`. The sidecar at `http://your-host:8090` consumes that HTTP REST + SSE API, optionally caches media under a size cap, fetches license-safe reference songs, and serves the family-room UI.
+A backyard mic or RTSP stream feeds BirdNET-Go, which serves detections, clips, and spectrograms at `http://birdnet-go.local:8080`. The sidecar at `http://your-host:8090` consumes that HTTP REST + SSE API, optionally caches media under a size cap, fetches license-safe reference songs, and serves the family-room UI.
 
 ```mermaid
 flowchart LR
@@ -35,8 +34,8 @@ flowchart LR
 
 Inside the sidecar (see the diagram):
 
-1. **API / SSE Client** — live detections and recent history
-2. **Clip and Spectrogram Proxy + Size-Capped LRU Cache** — default 250–500 MB
+1. **API / SSE Client** — live detections and recent history, with polling fallback
+2. **Clip and Spectrogram Proxy + Size-Capped LRU Cache** — default 300 MB
 3. **Reference Song Fetcher** — Xeno-canto API v3, Wikimedia Commons fallback, FFmpeg to −18 LUFS, per-clip attribution, never ND licenses
 4. **Optional Call Type Classifier** — off by default; downloads the BirdNET v2.4 embeddings ONNX model only when enabled
 5. **/admin Settings UI** — BirdNET-Go URL, optional Xeno-canto key, mic names, confidence floor, song timings, quiet hours, volume, cache cap, layout density, Call Type toggle
@@ -56,7 +55,7 @@ docker compose up --build
 Then open:
 
 - Display: [http://your-host:8090](http://your-host:8090)
-- Admin placeholder: [http://your-host:8090/admin](http://your-host:8090/admin)
+- Admin: [http://your-host:8090/admin](http://your-host:8090/admin)
 - Health: [http://your-host:8090/health](http://your-host:8090/health)
 
 `docker-compose.example.yml` mounts a named `/data` volume and sets:
@@ -65,7 +64,13 @@ Then open:
 BIRDNET_URL: http://birdnet-go.local:8080
 ```
 
-Runtime settings load from environment variables and `/data/config.json`. Defaults stay blank or generic: no API key, Call Type off, cache cap 350 MB.
+To preview the wall without BirdNET-Go, set `DEMO_MODE=true` or turn on Demo Mode in `/admin`.
+
+Runtime settings load from environment variables, Home Assistant `/data/options.json`, and `/data/config.json`. Defaults stay blank or generic: no API key, Call Type off, cache cap 300 MB.
+
+### Home Assistant
+
+Add this repository as a custom App repository, then install **Bird Display**. The App uses Ingress on port 8090 and the published `ghcr.io/chuck99z28/birdnet-go-display` image. See [birdnet-go-display/DOCS.md](birdnet-go-display/DOCS.md).
 
 ### Local development
 
@@ -75,20 +80,24 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ruff check .
 pytest
-python -m birdnet_go_display
+DEMO_MODE=true python -m birdnet_go_display
 ```
 
-The development server listens on port `8090`.
+The development server listens on port `8090`. Optional Call Type extras: `pip install -e ".[calltype]"`.
 
-## Card language (later steps)
+## Card language
+
+Border priority, highest first: **Alarm** (flashing red) overrides **Playing** (flashing purple), which overrides **Now** (green pulse). **First time! / New** and **Rare** use the gold Special strip.
 
 | State | Meaning |
 | --- | --- |
-| **First time! / New** | Pinned at the top for a configurable window (default 12 hours), with a local Clear button |
-| **Rare** | Rare-visitor badge |
+| **First time! / New** | Gold Special strip for a configurable window (default 12 hours), with a local Clear button |
+| **Rare** | Rare-visitor badge for species returning after a configurable number of months |
 | **Now** | Green pulsing border and Now badge for detections inside a configurable window (default 90 seconds) |
 | **Playing** | Flashing purple border and Playing tag while that species' reference song plays |
-| **Alarm** | Flashing red border and Alarm tag when optional Call Type flags alarm / alert / distress. Highest priority; overrides green and purple |
+| **Alarm** | Flashing red border and Alarm tag when optional Call Type flags alarm / alert / distress |
+
+The header **Sound on / Sound off** pill unlocks tablet audio and mutes playback in one tap.
 
 ## Privacy and media rules
 
@@ -105,11 +114,11 @@ See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for upstream licenses and
 | Step | Focus |
 | --- | --- |
 | **1** | Clean scaffold, MIT license, third-party attribution, hardened ignore files, gitleaks + multi-arch Docker CI, architecture diagram, `/health` stub |
-| **2** | BirdNET-Go REST + SSE client and the first live moving card wall |
-| **3** | Card states (New / Rare / Now / Playing), tap-to-hear clips, spectrogram view |
-| **4** | Reference-song fetcher (Xeno-canto v3 + Wikimedia), FFmpeg −18 LUFS, attribution |
-| **5** | Full `/admin` settings, LRU cache, quiet hours, Home Assistant App / Ingress wrapper |
-| **6** | Optional Call Type classifier, kiosk polish, and a tagged release |
+| **2** | BirdNET-Go REST + SSE client, demo mode, media proxy, size-capped cache, reference-song fetcher |
+| **3** | Live card wall, Sound toggle, tap-to-hear overlay, spectrogram view, full `/admin` |
+| **4** | Home Assistant App / Ingress wrapper |
+| **5** | Optional Call Type classifier, off by default |
+| **6** | Kiosk polish and a tagged release |
 
 ## License
 

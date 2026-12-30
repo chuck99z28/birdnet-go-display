@@ -4,29 +4,65 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>birdnet-go-display</title>
-    <link rel="stylesheet" href="/static/css/app.css" />
+    <link rel="stylesheet" href="static/css/app.css" />
   </head>
-  <body>
-    <main class="shell">
-      <div class="kicker">Step 1 scaffold</div>
-      <h1>Family-room bird display</h1>
-      <p>
-        This is the placeholder live wall for <strong>birdnet-go-display</strong>.
-        Later steps will show moving species cards, reference songs, and tap-to-hear
-        detection clips from BirdNET-Go.
-      </p>
-      <section class="card">
-        <span class="badge">Coming soon</span>
-        <p>
-          Cards will highlight <em>First time!</em>, <em>Rare</em>, <em>Now</em>,
-          <em>Playing</em>, and <em>Alarm</em> states. Tap a card to hear the original
-          clip with a live spectrogram.
-        </p>
-        <p>
-          Open <a href="/admin">/admin</a> for the settings placeholder, or
-          <a href="/health"><code>/health</code></a> for the service check.
-        </p>
+  <body class="display-body">
+    <div class="display" id="display">
+      <header class="topbar">
+        <div class="brand">
+          <h1 id="display-title">Backyard Birds</h1>
+          <p class="counts" id="counts">0 species · 0 detections today</p>
+        </div>
+        <button class="sound-pill" id="sound-toggle" type="button" aria-pressed="false">
+          Sound off
+        </button>
+        <div class="clock-block">
+          <div class="clock" id="clock">--:--</div>
+          <div class="date" id="date"> </div>
+          <a class="admin-link" href="admin" title="Admin settings">Admin</a>
+        </div>
+      </header>
+
+      <p class="status-line" id="status-line"></p>
+
+      <section class="section">
+        <div class="section-label">
+          <span>Recent detections</span>
+          <span class="live-dot" id="live-dot">live</span>
+        </div>
+        <div class="card-grid" id="recent-grid"></div>
       </section>
-    </main>
+
+      <section class="section special-section">
+        <div class="section-label gold">
+          <span>Special · First-ever / Rare</span>
+          <button class="clear-btn" id="clear-special" type="button">Clear</button>
+        </div>
+        <div class="card-grid special-grid" id="special-grid"></div>
+      </section>
+
+      <footer class="credit" id="credit">Reference songs appear here with recordist attribution.</footer>
+    </div>
+
+    <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true">
+      <div class="overlay-card">
+        <button class="overlay-close" id="overlay-close" type="button">Close</button>
+        <div class="overlay-head">
+          <img id="overlay-photo" alt="" />
+          <div>
+            <h2 id="overlay-name"></h2>
+            <p class="sci" id="overlay-sci"></p>
+            <p id="overlay-meta"></p>
+          </div>
+        </div>
+        <canvas id="analyzer" width="900" height="220"></canvas>
+        <img class="stored-spec" id="stored-spec" alt="Detection spectrogram" />
+        <audio id="clip-player" controls></audio>
+      </div>
+    </div>
+
+    <audio id="song-player" preload="auto"></audio>
+    <script src="static/js/ingress.js"></script>
+    <script src="static/js/display.js"></script>
   </body>
 </html>

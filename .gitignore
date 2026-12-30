@@ -20,6 +20,7 @@ secrets/
 config.json
 options.json
 manifest.json
+models/
 
 # Models downloaded at runtime (Call Type is optional and never bundled)
 *.onnx
