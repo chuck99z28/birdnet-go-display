@@ -60,7 +60,7 @@ class BirdNetGoClient:
             last_error = f"HTTP {response.status_code}"
         return {"ok": False, "status_code": 0, "path": "", "detail": last_error}
 
-    def recent_detections(self, limit: int = 80) -> list[Detection]:
+    def recent_detections(self, limit: int = 500) -> list[Detection]:
         payload = self._get_json("api/v2/detections/recent", params={"limit": limit})
         if payload is None:
             payload = self._get_json("api/v2/detections", params={"limit": limit})

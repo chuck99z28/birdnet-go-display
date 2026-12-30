@@ -2,11 +2,14 @@
   var soundOn = localStorage.getItem("bgd-sound") === "on";
   var snapshot = null;
   var overlayOpen = false;
+  var overlayToken = 0;
   var audioCtx = null;
   var analyser = null;
   var rafId = 0;
   var clipSource = null;
   var clipGraphReady = false;
+  var clipObjectUrl = "";
+  var failedSongFile = "";
 
   var els = {
     title: document.getElementById("display-title"),
@@ -25,6 +28,7 @@
     overlayName: document.getElementById("overlay-name"),
     overlaySci: document.getElementById("overlay-sci"),
     overlayMeta: document.getElementById("overlay-meta"),
+    overlayClipStatus: document.getElementById("overlay-clip-status"),
     storedSpec: document.getElementById("stored-spec"),
     clipPlayer: document.getElementById("clip-player"),
     songPlayer: document.getElementById("song-player"),
@@ -122,6 +126,7 @@
       (data.species_today || 0) + " species · " + (data.detections_today || 0) + " detections today";
     document.documentElement.style.setProperty("--font-scale", String(layout.font_scale || 1));
     document.documentElement.dataset.density = layout.density || "comfortable";
+    document.documentElement.dataset.tileSize = layout.tile_size || "large";
     if (layout.columns) {
       els.recent.style.setProperty("--cols", String(layout.columns));
       els.special.style.setProperty("--cols", String(Math.min(layout.columns, 5)));
@@ -136,9 +141,7 @@
       return cardHtml(card, layout.clock_24h);
     }).join("") || '<p class="empty">No first-time or rare visitors right now.</p>';
     var playing = data.playback && data.playback.playing;
-    els.credit.textContent = playing
-      ? playing.attribution
-      : "Reference songs appear here with recordist attribution.";
+    updateCredit(playing);
     if (data.demo_mode) {
       els.status.textContent = "Demo Mode · fictional sample detections";
     } else if (!data.connected) {
@@ -150,12 +153,38 @@
     maybePlaySong();
   }
 
+  function updateCredit(playing) {
+    if (playing && failedSongFile && playing.clip && playing.clip.filename === failedSongFile) {
+      els.credit.textContent = "No clip";
+      els.credit.classList.add("no-clip");
+      return;
+    }
+    els.credit.classList.remove("no-clip");
+    els.credit.textContent = playing
+      ? playing.attribution
+      : "Reference songs appear here with recordist attribution.";
+  }
+
+  function clearSongPlayer() {
+    els.songPlayer.pause();
+    els.songPlayer.removeAttribute("src");
+    els.songPlayer.load();
+  }
+
   function maybePlaySong() {
     if (!snapshot || overlayOpen || !soundOn) return;
     var playing = snapshot.playback && snapshot.playback.playing;
     if (!playing || snapshot.playback.paused_for_clip) {
       els.songPlayer.pause();
       return;
+    }
+    if (failedSongFile && playing.clip && playing.clip.filename === failedSongFile) {
+      clearSongPlayer();
+      updateCredit(playing);
+      return;
+    }
+    if (failedSongFile && playing.clip && playing.clip.filename !== failedSongFile) {
+      failedSongFile = "";
     }
     var next = url(playing.url);
     if (els.songPlayer.src.indexOf(playing.clip.filename) === -1) {
@@ -174,8 +203,61 @@
     return null;
   }
 
+  function revokeClipUrl() {
+    if (clipObjectUrl) {
+      URL.revokeObjectURL(clipObjectUrl);
+      clipObjectUrl = "";
+    }
+  }
+
+  function clearClipPlayer() {
+    els.clipPlayer.pause();
+    els.clipPlayer.removeAttribute("src");
+    els.clipPlayer.load();
+    revokeClipUrl();
+  }
+
+  function clearAnalyzerCanvas() {
+    var canvas = els.canvas;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#0b1220";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function hideClipStatus() {
+    els.overlayClipStatus.textContent = "";
+    els.overlayClipStatus.hidden = true;
+    els.overlayClipStatus.classList.add("hidden");
+    els.clipPlayer.hidden = false;
+    els.clipPlayer.classList.remove("hidden");
+    els.clipPlayer.setAttribute("controls", "");
+  }
+
+  function showNoClip() {
+    clearClipPlayer();
+    stopAnalyzer();
+    clearAnalyzerCanvas();
+    els.clipPlayer.hidden = true;
+    els.clipPlayer.classList.add("hidden");
+    els.clipPlayer.removeAttribute("controls");
+    els.overlayClipStatus.textContent = "No clip";
+    els.overlayClipStatus.hidden = false;
+    els.overlayClipStatus.classList.remove("hidden");
+  }
+
+  function playClipBlob(blob, token) {
+    if (!overlayOpen || token !== overlayToken) return;
+    hideClipStatus();
+    clipObjectUrl = URL.createObjectURL(blob);
+    els.clipPlayer.src = clipObjectUrl;
+    els.clipPlayer.play().catch(function () {});
+    startAnalyzer();
+  }
+
   function openOverlay(card) {
     overlayOpen = true;
+    overlayToken += 1;
+    var token = overlayToken;
     els.songPlayer.pause();
     fetch(url("api/playback/pause"), { method: "POST" }).catch(function () {});
     els.overlay.classList.remove("hidden");
@@ -189,15 +271,32 @@
       " · All " + card.all_time_count + " · First " + card.first_seen +
       (card.call_type ? " · " + card.call_type : "");
     els.storedSpec.src = url("api/spectrograms/" + encodeURIComponent(card.detection_id));
-    els.clipPlayer.src = url("api/clips/" + encodeURIComponent(card.detection_id));
-    els.clipPlayer.play().catch(function () {});
-    startAnalyzer();
+    clearClipPlayer();
+    hideClipStatus();
+    stopAnalyzer();
+    clearAnalyzerCanvas();
+    var clipUrl = url("api/clips/" + encodeURIComponent(card.detection_id));
+    fetch(clipUrl).then(function (res) {
+      if (!overlayOpen || token !== overlayToken) return null;
+      if (!res.ok) {
+        showNoClip();
+        return null;
+      }
+      return res.blob();
+    }).then(function (blob) {
+      if (!blob) return;
+      playClipBlob(blob, token);
+    }).catch(function () {
+      if (overlayOpen && token === overlayToken) showNoClip();
+    });
   }
 
   function closeOverlay() {
     overlayOpen = false;
+    overlayToken += 1;
     els.overlay.classList.add("hidden");
-    els.clipPlayer.pause();
+    clearClipPlayer();
+    hideClipStatus();
     stopAnalyzer();
     fetch(url("api/playback/resume"), { method: "POST" }).catch(function () {});
     maybePlaySong();
@@ -287,6 +386,18 @@
   els.overlayClose.addEventListener("click", closeOverlay);
   els.clipPlayer.addEventListener("ended", function () {
     fetch(url("api/playback/resume"), { method: "POST" }).catch(function () {});
+  });
+  els.clipPlayer.addEventListener("error", function () {
+    if (!overlayOpen) return;
+    if (!els.clipPlayer.getAttribute("src")) return;
+    showNoClip();
+  });
+  els.songPlayer.addEventListener("error", function () {
+    if (!els.songPlayer.getAttribute("src")) return;
+    var playing = snapshot && snapshot.playback && snapshot.playback.playing;
+    if (playing && playing.clip) failedSongFile = playing.clip.filename;
+    clearSongPlayer();
+    if (playing) updateCredit(playing);
   });
   document.addEventListener("click", function (event) {
     var card = event.target.closest(".bird-card");

@@ -34,6 +34,8 @@ DEFAULTS: dict[str, Any] = {
     "photo_cache_max_mb": 80,
     "layout_columns": 0,
     "layout_density": "comfortable",
+    "tile_size": "large",
+    "max_recent_cards": 20,
     "font_scale": 1.0,
     "clock_24h": False,
     "call_type_enabled": False,
@@ -64,6 +66,8 @@ _ENV_MAP: dict[str, str] = {
     "PHOTO_CACHE_MAX_MB": "photo_cache_max_mb",
     "LAYOUT_COLUMNS": "layout_columns",
     "LAYOUT_DENSITY": "layout_density",
+    "TILE_SIZE": "tile_size",
+    "MAX_RECENT_CARDS": "max_recent_cards",
     "FONT_SCALE": "font_scale",
     "CLOCK_24H": "clock_24h",
     "CALL_TYPE_ENABLED": "call_type_enabled",
@@ -86,10 +90,13 @@ _INT_FIELDS = {
     "cache_max_mb",
     "photo_cache_max_mb",
     "layout_columns",
+    "max_recent_cards",
     "port",
 }
 _FLOAT_FIELDS = {"confidence_floor", "volume", "font_scale"}
 _SECRET_FIELDS = {"birdnet_api_token", "xenocanto_api_key"}
+_TILE_SIZES = {"small", "medium", "large"}
+_LAYOUT_DENSITIES = {"compact", "comfortable", "roomy"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,6 +122,8 @@ class AppConfig:
     photo_cache_max_mb: int
     layout_columns: int
     layout_density: str
+    tile_size: str
+    max_recent_cards: int
     font_scale: float
     clock_24h: bool
     call_type_enabled: bool
@@ -262,7 +271,10 @@ def _coerce_value(field_name: str, value: Any) -> Any:
     if field_name in _BOOL_FIELDS:
         return _as_bool(value)
     if field_name in _INT_FIELDS:
-        return int(float(value))
+        number = int(float(value))
+        if field_name == "max_recent_cards":
+            return min(100, max(1, number))
+        return number
     if field_name in _FLOAT_FIELDS:
         return float(value)
     if field_name == "mic_friendly_names":
@@ -271,6 +283,12 @@ def _coerce_value(field_name: str, value: Any) -> Any:
         if isinstance(value, str):
             return _parse_name_map(value)
         return {}
+    if field_name == "tile_size":
+        text = str(value).strip().lower() if value is not None else ""
+        return text if text in _TILE_SIZES else DEFAULTS["tile_size"]
+    if field_name == "layout_density":
+        text = str(value).strip().lower() if value is not None else ""
+        return text if text in _LAYOUT_DENSITIES else DEFAULTS["layout_density"]
     return str(value) if value is not None else DEFAULTS[field_name]
 
 

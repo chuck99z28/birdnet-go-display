@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-tile-size="large">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -18,17 +18,18 @@
         </button>
         <div class="clock-block">
           <div class="clock" id="clock">--:--</div>
-          <div class="date" id="date"> </div>
-          <a class="admin-link" href="admin" title="Admin settings">Admin</a>
+          <div class="date" id="date"></div>
+          <a class="admin-link" href="admin" title="Admin settings" aria-label="Admin settings">⚙</a>
         </div>
       </header>
-
-      <p class="status-line" id="status-line"></p>
 
       <section class="section">
         <div class="section-label">
           <span>Recent detections</span>
-          <span class="live-dot" id="live-dot">live</span>
+          <span class="section-tools">
+            <span class="status-line" id="status-line"></span>
+            <span class="live-dot" id="live-dot">live</span>
+          </span>
         </div>
         <div class="card-grid" id="recent-grid"></div>
       </section>
@@ -57,6 +58,7 @@
         </div>
         <canvas id="analyzer" width="900" height="220"></canvas>
         <img class="stored-spec" id="stored-spec" alt="Detection spectrogram" />
+        <p class="overlay-clip-status hidden" id="overlay-clip-status" hidden></p>
         <audio id="clip-player" controls></audio>
       </div>
     </div>

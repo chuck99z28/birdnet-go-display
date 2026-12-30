@@ -4,12 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-import math
 import os
-import struct
-import wave
 from contextlib import asynccontextmanager
-from io import BytesIO
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -128,8 +124,7 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
     def detection_clip(detection_id: str) -> Response:
         result = engine.clip_bytes(detection_id)
         if result is None:
-            wav = _demo_wav(detection_id)
-            return Response(content=wav, media_type="audio/wav")
+            return JSONResponse({"detail": "No clip"}, status_code=404)
         data, content_type = result
         return Response(content=data, media_type=content_type)
 
@@ -146,8 +141,7 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
     def song_file(filename: str) -> Response:
         path = engine.song_file(filename)
         if path is None:
-            wav = _demo_wav(filename)
-            return Response(content=wav, media_type="audio/wav")
+            return JSONResponse({"detail": "No clip"}, status_code=404)
         media = "audio/mpeg" if path.suffix == ".mp3" else "application/octet-stream"
         return Response(content=path.read_bytes(), media_type=media)
 
@@ -217,23 +211,6 @@ async def _json_body(request: Request) -> dict:
     except Exception:
         return {}
     return payload if isinstance(payload, dict) else {}
-
-
-def _demo_wav(seed: str, seconds: float = 1.6) -> bytes:
-    rate = 16000
-    frames = int(rate * seconds)
-    freq = 440 + (sum(ord(ch) for ch in seed) % 400)
-    buffer = BytesIO()
-    with wave.open(buffer, "wb") as handle:
-        handle.setnchannels(1)
-        handle.setsampwidth(2)
-        handle.setframerate(rate)
-        samples = bytearray()
-        for index in range(frames):
-            value = int(12000 * math.sin(2 * math.pi * freq * index / rate))
-            samples.extend(struct.pack("<h", value))
-        handle.writeframes(bytes(samples))
-    return buffer.getvalue()
 
 
 def _demo_spectrogram_svg(seed: str) -> bytes:

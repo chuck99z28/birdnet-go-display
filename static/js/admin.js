@@ -8,7 +8,8 @@
     "birdnet_url", "song_cooldown_seconds", "song_gap_seconds", "song_max_queue",
     "song_expiry_seconds", "song_max_seconds", "quiet_hours_start", "quiet_hours_end",
     "volume", "confidence_floor", "display_title", "layout_columns", "layout_density",
-    "font_scale", "new_window_hours", "now_window_seconds", "rare_return_months",
+    "tile_size", "max_recent_cards", "font_scale", "new_window_hours", "now_window_seconds",
+    "rare_return_months",
     "cache_max_mb",
   ];
   var checks = ["demo_mode", "clock_24h", "call_type_enabled"];

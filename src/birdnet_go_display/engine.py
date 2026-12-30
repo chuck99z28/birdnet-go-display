@@ -18,7 +18,7 @@ from birdnet_go_display.demo import demo_detections, demo_species_history
 from birdnet_go_display.models import Detection, SpeciesCard, utcnow
 from birdnet_go_display.photos import PhotoStore, fetch_species_photo
 from birdnet_go_display.playback import PlaybackScheduler
-from birdnet_go_display.songs import SongLibrary, refresh_species_songs
+from birdnet_go_display.songs import SongClip, SongLibrary, refresh_species_songs
 
 
 class DisplayEngine:
@@ -37,6 +37,8 @@ class DisplayEngine:
         self.cleared_special: set[str] = set()
         self.connected = False
         self.last_error = ""
+        self.species_history: dict[str, dict[str, str | int]] = {}
+        self._species_history_at: datetime | None = None
         self._lock = threading.Lock()
         self._subscribers: list[asyncio.Queue] = []
         self._task: asyncio.Task | None = None
@@ -92,12 +94,14 @@ class DisplayEngine:
             "last_error": self.last_error,
             "species_today": len(today_species),
             "detections_today": today_detections,
-            "recent": [self._public_card(card) for card in recent[:20]],
+            "recent": [self._public_card(card) for card in recent[: self.config.max_recent_cards]],
             "special": [self._public_card(card) for card in special],
             "playback": playback,
             "layout": {
                 "columns": self.config.layout_columns,
                 "density": self.config.layout_density,
+                "tile_size": self.config.tile_size,
+                "max_recent_cards": self.config.max_recent_cards,
                 "font_scale": self.config.font_scale,
                 "clock_24h": self.config.clock_24h,
             },
@@ -142,6 +146,8 @@ class DisplayEngine:
                     by_id[detection.id] = detection
                     continue
                 by_id[detection.id] = detection
+                if detection.demo:
+                    continue
                 self.playback.enqueue(
                     detection.scientific_name,
                     detection.common_name,
@@ -204,7 +210,8 @@ class DisplayEngine:
             self.ingest(demo_detections())
             return
         client = self._ensure_client()
-        detections = await asyncio.to_thread(client.recent_detections, 80)
+        await self._refresh_species_history(client)
+        detections = await asyncio.to_thread(client.recent_detections, 500)
         if detections:
             self.connected = True
             self.last_error = ""
@@ -215,15 +222,43 @@ class DisplayEngine:
             if not self.connected:
                 self.last_error = "BirdNET-Go is unreachable"
 
+    async def _refresh_species_history(self, client: BirdNetGoClient) -> None:
+        now = utcnow()
+        if (
+            self._species_history_at is not None
+            and (now - self._species_history_at).total_seconds() < 300
+        ):
+            return
+        try:
+            rows = await asyncio.to_thread(client.species_summary)
+        except Exception:
+            self._species_history_at = now
+            return
+        mapped = map_species_summary(
+            rows, previous=self.species_history, today=now.date().isoformat()
+        )
+        if mapped:
+            self.species_history = mapped
+        self._species_history_at = now
+
     def _tick_playback(self) -> None:
         self.playback.expire(self.config.song_expiry_seconds)
+        current = self.playback.current
+        if current and current.clip and self.song_file(current.clip.filename) is None:
+            self.playback.drop_current()
         self.playback.tick(
             gap_seconds=self.config.song_gap_seconds,
             max_seconds=self.config.song_max_seconds,
             quiet_start=self.config.quiet_hours_start,
             quiet_end=self.config.quiet_hours_end,
-            pick_clip=self.songs.pick_clip,
+            pick_clip=self._pick_playable_clip,
         )
+
+    def _pick_playable_clip(self, scientific_name: str) -> SongClip | None:
+        clip = self.songs.pick_clip(scientific_name)
+        if clip is None or self.song_file(clip.filename) is None:
+            return None
+        return clip
 
     def _ensure_client(self) -> BirdNetGoClient:
         if self._client is None:
@@ -237,7 +272,7 @@ class DisplayEngine:
         grouped: dict[str, list[Detection]] = defaultdict(list)
         for detection in self.detections:
             grouped[detection.scientific_name].append(detection)
-        history = demo_species_history() if self.config.demo_mode else {}
+        history = demo_species_history() if self.config.demo_mode else self.species_history
         playing_name = ""
         if self.playback.current:
             playing_name = self.playback.current.scientific_name
@@ -248,14 +283,29 @@ class DisplayEngine:
             latest = items[0]
             today_count = sum(1 for item in items if item.timestamp.date().isoformat() == today)
             meta = history.get(scientific, {})
-            first_seen = str(meta.get("first_seen") or latest.timestamp.date().isoformat())
-            all_time = int(meta.get("all_time") or len(items))
-            prior = str(meta.get("prior") or "")
-            is_new = first_seen == today or (
-                latest.timestamp >= now - timedelta(hours=self.config.new_window_hours)
-                and all_time <= today_count
-            )
-            is_rare = _is_rare_return(prior, today, self.config.rare_return_months)
+            has_history = bool(meta)
+            if has_history:
+                first_seen = str(meta.get("first_seen") or "")
+                all_time = int(meta.get("all_time") or 0)
+                prior = str(meta.get("prior") or "")
+                is_new = bool(first_seen) and (
+                    first_seen == today
+                    or (
+                        latest.timestamp >= now - timedelta(hours=self.config.new_window_hours)
+                        and all_time <= today_count
+                    )
+                )
+                is_rare = _is_rare_return(prior, today, self.config.rare_return_months)
+                if not first_seen:
+                    first_seen = latest.timestamp.date().isoformat()
+                if all_time <= 0:
+                    all_time = max(len(items), today_count)
+            else:
+                first_seen = latest.timestamp.date().isoformat()
+                all_time = max(len(items), today_count)
+                prior = ""
+                is_new = False
+                is_rare = False
             if scientific in self.cleared_special:
                 is_new = False
                 is_rare = False
@@ -344,6 +394,81 @@ class DisplayEngine:
                 queue.put_nowait(payload)
             except asyncio.QueueFull:
                 continue
+
+
+def map_species_summary(
+    rows: list[Any],
+    *,
+    previous: dict[str, dict[str, str | int]] | None = None,
+    today: str | None = None,
+) -> dict[str, dict[str, str | int]]:
+    """Normalize BirdNET-Go species summary rows into card history fields."""
+    current_day = today or utcnow().date().isoformat()
+    prior_history = previous or {}
+    mapped: dict[str, dict[str, str | int]] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        scientific = str(
+            row.get("scientific_name") or row.get("scientificName") or row.get("species") or ""
+        ).strip()
+        if not scientific:
+            continue
+        first_seen = _history_date(
+            _first_present(row, ("first_heard", "firstHeard", "first_seen", "firstSeen"))
+        )
+        last_seen = _history_date(
+            _first_present(row, ("last_heard", "lastHeard", "last_seen", "lastSeen"))
+        )
+        all_time = _history_count(
+            _first_present(row, ("count", "all_time", "allTime", "allTimeCount"))
+        )
+        prior = str(
+            row.get("last_seen_before_today")
+            or row.get("lastSeenBeforeToday")
+            or row.get("prior")
+            or ""
+        )
+        prior = _history_date(prior) if prior else ""
+        cached = prior_history.get(scientific, {})
+        if not prior:
+            cached_last = str(cached.get("last_seen") or cached.get("prior") or "")
+            if last_seen and last_seen < current_day:
+                prior = last_seen
+            elif cached_last and cached_last < current_day:
+                prior = cached_last
+        mapped[scientific] = {
+            "first_seen": first_seen,
+            "all_time": all_time,
+            "prior": prior,
+            "last_seen": last_seen,
+        }
+    return mapped
+
+
+def _first_present(row: dict[str, Any], keys: tuple[str, ...]) -> Any:
+    for key in keys:
+        if key in row and row[key] not in (None, ""):
+            return row[key]
+    return None
+
+
+def _history_date(value: Any) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if "T" in text:
+        text = text.split("T", 1)[0]
+    elif " " in text:
+        text = text.split(" ", 1)[0]
+    return text[:10]
+
+
+def _history_count(value: Any) -> int:
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
 
 
 def _writable_data_dir(preferred: Path) -> Path:

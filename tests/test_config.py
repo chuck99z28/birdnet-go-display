@@ -98,3 +98,5 @@ def test_missing_or_invalid_config_file_falls_back_to_defaults(
     assert config.birdnet_url == DEFAULTS["birdnet_url"]
     assert config.quiet_hours_start == "22:00"
     assert config.layout_density == "comfortable"
+    assert config.tile_size == "large"
+    assert config.max_recent_cards == 20
