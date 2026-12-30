@@ -102,7 +102,13 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
     @app.post("/api/special/clear")
     async def clear_special(request: Request) -> JSONResponse:
         payload = await _json_body(request)
-        engine.clear_special(payload.get("scientific_name"))
+        scientific_name = payload.get("scientific_name")
+        engine.clear_special(str(scientific_name) if scientific_name else None)
+        return JSONResponse({"ok": True, "snapshot": engine.snapshot()})
+
+    @app.post("/api/special/clear/{scientific_name:path}")
+    def clear_special_species(scientific_name: str) -> JSONResponse:
+        engine.clear_special(scientific_name)
         return JSONResponse({"ok": True, "snapshot": engine.snapshot()})
 
     @app.post("/api/playback/pause")

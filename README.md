@@ -87,12 +87,14 @@ The development server listens on port `8090`. Optional Call Type extras: `pip i
 
 ## Card language
 
-Border priority, highest first: **Alarm** (flashing red) overrides **Playing** (flashing purple), which overrides **Now** (green pulse). **First time! / New** and **Rare** use the gold Special strip.
+Border priority, highest first: **Alarm** (flashing red) overrides **Playing** (flashing purple), which overrides **Now** (green pulse), which overrides **First time! / New** and **Rare** (gold/amber).
+
+First-ever and Rare cards pin to the front of the main grid for the configured hold window. Each pinned card has its own **Clear** button; clearing one species unpins only that card on every connected screen.
 
 | State | Meaning |
 | --- | --- |
-| **First time! / New** | Gold Special strip for a configurable window (default 12 hours), with a local Clear button |
-| **Rare** | Rare-visitor badge for species returning after a configurable number of months |
+| **First time! / New** | Gold pinned card at the front of the main grid for a configurable window (default 12 hours), with a per-card Clear button |
+| **Rare** | Rare-visitor badge, also pinned at the front until cleared or the hold window ends |
 | **Now** | Green pulsing border and Now badge for detections inside a configurable window (default 90 seconds) |
 | **Playing** | Flashing purple border and Playing tag while that species' reference song plays |
 | **Alarm** | Flashing red border and Alarm tag when optional Call Type flags alarm / alert / distress |

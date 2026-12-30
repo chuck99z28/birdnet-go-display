@@ -16,6 +16,15 @@ def test_display_route_renders_live_shell(client: TestClient) -> None:
     assert 'id="overlay-clip-status"' in body
     assert 'aria-label="Admin settings"' in body
     assert "⚙" in body
+    assert "birdnet-go-display" in body
+    assert "Backyard Birds" not in body
+    assert "special-section" not in body
+    assert "special-grid" not in body
+    assert "Special · First-ever / Rare" not in body
+    assert "No first-time or rare visitors right now." not in body
+    assert "Recent detections" not in body
+    assert 'id="live-dot"' in body
+    assert 'id="recent-grid"' in body
     admin = client.get("/admin")
     assert "Bird Tile Size" in admin.text
     assert 'id="tile_size"' in admin.text
@@ -57,6 +66,11 @@ def test_static_assets_are_served(client: TestClient) -> None:
     assert "visibleSource" in script
     assert 'text.toLowerCase() === "unknown source"' in script
     assert "escapeHtml(card.source_label)" not in script
+    assert "card-clear" in script
+    assert "stopPropagation" in script
+    assert "special-grid" not in script
+    assert "Backyard Birds" not in script
+    assert ".card-clear" in stylesheet
 
 
 def test_display_api_and_demo_media(client: TestClient) -> None:
@@ -64,7 +78,13 @@ def test_display_api_and_demo_media(client: TestClient) -> None:
     assert snapshot.status_code == 200
     payload = snapshot.json()
     assert "recent" in payload
-    assert 18 <= len(payload["recent"]) <= 20
+    assert payload["title"] == "birdnet-go-display"
+    assert len(payload["recent"]) == 20
+    names = [card["scientific_name"] for card in payload["recent"]]
+    assert len(names) == len(set(names))
+    pinned = [card for card in payload["recent"] if card["is_new"] or card["is_rare"]]
+    assert pinned
+    assert payload["recent"][0]["is_new"] or payload["recent"][0]["is_rare"]
     photo = client.get("/api/photos/Bubo virginianus")
     assert photo.status_code == 200
     clip = client.get("/api/clips/demo-1")

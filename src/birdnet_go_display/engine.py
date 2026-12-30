@@ -80,10 +80,12 @@ class DisplayEngine:
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
             cards = self._build_cards()
-        recent = [card for card in cards if not (card.is_new or card.is_rare)]
-        special = [card for card in cards if card.is_new or card.is_rare]
-        recent.sort(key=lambda card: card.last_detection.timestamp, reverse=True)
-        special.sort(key=lambda card: card.last_detection.timestamp, reverse=True)
+        pinned = [card for card in cards if card.is_new or card.is_rare]
+        regular = [card for card in cards if not (card.is_new or card.is_rare)]
+        pinned.sort(key=lambda card: card.last_detection.timestamp, reverse=True)
+        regular.sort(key=lambda card: card.last_detection.timestamp, reverse=True)
+        ordered = _dedupe_cards(pinned + regular)
+        visible = ordered[: self.config.max_recent_cards]
         today_species = {card.scientific_name for card in cards}
         today_detections = sum(card.today_count for card in cards)
         playback = self.playback.snapshot()
@@ -94,8 +96,8 @@ class DisplayEngine:
             "last_error": self.last_error,
             "species_today": len(today_species),
             "detections_today": today_detections,
-            "recent": [self._public_card(card) for card in recent[: self.config.max_recent_cards]],
-            "special": [self._public_card(card) for card in special],
+            "recent": [self._public_card(card) for card in visible],
+            "special": [self._public_card(card) for card in pinned],
             "playback": playback,
             "layout": {
                 "columns": self.config.layout_columns,
@@ -160,7 +162,8 @@ class DisplayEngine:
         self._publish()
 
     def refresh_songs_for_visible(self) -> dict[str, Any]:
-        cards = self.snapshot()["recent"] + self.snapshot()["special"]
+        snapshot = self.snapshot()
+        cards = _unique_public_cards(snapshot["recent"] + snapshot.get("special", []))
         refreshed = 0
         for card in cards:
             added = refresh_species_songs(
@@ -484,6 +487,29 @@ def _writable_data_dir(preferred: Path) -> Path:
         fallback = Path.cwd() / "data"
         fallback.mkdir(parents=True, exist_ok=True)
         return fallback
+
+
+def _dedupe_cards(cards: list[SpeciesCard]) -> list[SpeciesCard]:
+    seen: set[str] = set()
+    unique: list[SpeciesCard] = []
+    for card in cards:
+        if card.scientific_name in seen:
+            continue
+        seen.add(card.scientific_name)
+        unique.append(card)
+    return unique
+
+
+def _unique_public_cards(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    seen: set[str] = set()
+    unique: list[dict[str, Any]] = []
+    for card in cards:
+        name = str(card.get("scientific_name") or "")
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        unique.append(card)
+    return unique
 
 
 def _highlight(is_alarm: bool, is_playing: bool, is_now: bool, is_special: bool) -> str:

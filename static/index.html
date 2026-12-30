@@ -10,13 +10,15 @@
     <div class="display" id="display">
       <header class="topbar">
         <div class="brand">
-          <h1 id="display-title">Backyard Birds</h1>
+          <h1 id="display-title">birdnet-go-display</h1>
           <p class="counts" id="counts">0 species · 0 detections today</p>
         </div>
         <button class="sound-pill" id="sound-toggle" type="button" aria-pressed="false">
           Sound off
         </button>
         <div class="clock-block">
+          <span class="status-line" id="status-line"></span>
+          <span class="live-dot" id="live-dot">live</span>
           <div class="clock" id="clock">--:--</div>
           <div class="date" id="date"></div>
           <a class="admin-link" href="admin" title="Admin settings" aria-label="Admin settings">⚙</a>
@@ -24,22 +26,7 @@
       </header>
 
       <section class="section">
-        <div class="section-label">
-          <span>Recent detections</span>
-          <span class="section-tools">
-            <span class="status-line" id="status-line"></span>
-            <span class="live-dot" id="live-dot">live</span>
-          </span>
-        </div>
         <div class="card-grid" id="recent-grid"></div>
-      </section>
-
-      <section class="section special-section">
-        <div class="section-label gold">
-          <span>Special · First-ever / Rare</span>
-          <button class="clear-btn" id="clear-special" type="button">Clear</button>
-        </div>
-        <div class="card-grid special-grid" id="special-grid"></div>
       </section>
 
       <footer class="credit" id="credit">Reference songs appear here with recordist attribution.</footer>

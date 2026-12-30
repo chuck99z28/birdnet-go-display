@@ -40,7 +40,7 @@ DEFAULTS: dict[str, Any] = {
     "clock_24h": False,
     "call_type_enabled": False,
     "demo_mode": False,
-    "display_title": "Backyard Birds",
+    "display_title": "birdnet-go-display",
     "mic_friendly_names": {},
     "host": "0.0.0.0",
     "port": 8090,

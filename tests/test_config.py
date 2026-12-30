@@ -21,6 +21,7 @@ def test_config_defaults_are_safe_and_blank(isolated_env: Path) -> None:
     assert config.cache_max_mb == 300
     assert config.call_type_enabled is False
     assert config.demo_mode is False
+    assert config.display_title == "birdnet-go-display"
     assert config.port == 8090
     assert config.mic_friendly_names == {}
     assert config.data_dir == isolated_env
