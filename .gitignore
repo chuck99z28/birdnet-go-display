@@ -1,0 +1,55 @@
+# Runtime data and caches — never commit detections, clips, or local state
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+/data
+/data/
+data/
+audio/
+cache/
+*.bak
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+config.json
+options.json
+manifest.json
+
+# Models downloaded at runtime (Call Type is optional and never bundled)
+*.onnx
+*.npz
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.envrc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

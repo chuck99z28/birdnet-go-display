@@ -1,0 +1,73 @@
+"""Configuration defaults, file loading, and environment overrides."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from birdnet_go_display.config import DEFAULTS, load_config
+
+
+def test_config_defaults_are_safe_and_blank(isolated_env: Path) -> None:
+    config = load_config()
+    assert config.birdnet_url == "http://birdnet-go.local:8080"
+    assert config.xenocanto_api_key == ""
+    assert config.confidence_floor == DEFAULTS["confidence_floor"]
+    assert config.new_window_hours == 12
+    assert config.now_window_seconds == 90
+    assert config.cache_max_mb == 350
+    assert config.call_type_enabled is False
+    assert config.port == 8090
+    assert config.mic_friendly_names == {}
+    assert config.data_dir == isolated_env
+    public = config.public_dict()
+    assert public["xenocanto_api_key"] == ""
+
+
+def test_config_reads_data_json(isolated_env: Path) -> None:
+    payload = {
+        "birdnet_url": "http://birdnet-go.local:8080",
+        "confidence_floor": 0.55,
+        "cache_max_mb": 250,
+        "call_type_enabled": False,
+        "mic_friendly_names": {"usb-1": "Kitchen window"},
+        "unknown_future_key": "ignored",
+    }
+    (isolated_env / "config.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    config = load_config()
+    assert config.confidence_floor == 0.55
+    assert config.cache_max_mb == 250
+    assert config.mic_friendly_names == {"usb-1": "Kitchen window"}
+    assert config.call_type_enabled is False
+
+
+def test_environment_overrides_file_and_defaults(
+    isolated_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (isolated_env / "config.json").write_text(
+        json.dumps({"birdnet_url": "http://birdnet-go.local:8080", "volume": 0.2}),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("BIRDNET_URL", "http://birdnet-go.local:8080")
+    monkeypatch.setenv("VOLUME", "0.8")
+    monkeypatch.setenv("CALL_TYPE_ENABLED", "true")
+    monkeypatch.setenv("XENOCANTO_API_KEY", "example-key-not-real")
+
+    config = load_config()
+    assert config.volume == 0.8
+    assert config.call_type_enabled is True
+    assert config.xenocanto_api_key == "example-key-not-real"
+    assert config.public_dict()["xenocanto_api_key"] == "set"
+
+
+def test_missing_or_invalid_config_file_falls_back_to_defaults(
+    isolated_env: Path,
+) -> None:
+    (isolated_env / "config.json").write_text("{not-json", encoding="utf-8")
+    config = load_config()
+    assert config.birdnet_url == DEFAULTS["birdnet_url"]
+    assert config.quiet_hours_start == "22:00"
+    assert config.layout_density == "comfortable"

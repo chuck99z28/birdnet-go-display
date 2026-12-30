@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1040" viewBox="0 0 1560 1040" role="img" aria-labelledby="title desc">
+  <title id="title">birdnet-go-display architecture flow</title>
+  <desc id="desc">End-to-end flow from backyard microphone or RTSP stream through BirdNET-Go into the birdnet-go-display sidecar and out to family-room screens.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#172033"/>
+    </linearGradient>
+    <linearGradient id="sidecar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#132337"/>
+      <stop offset="100%" stop-color="#0f1c2e"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7dd3fc"/>
+    </marker>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
+    <style>
+      .title { font: 700 28px "Segoe UI", "Helvetica Neue", sans-serif; fill: #f8fafc; }
+      .subtitle { font: 500 14px "Segoe UI", "Helvetica Neue", sans-serif; fill: #94a3b8; }
+      .col { font: 700 12px "Segoe UI", "Helvetica Neue", sans-serif; fill: #7dd3fc; letter-spacing: 1.4px; }
+      .h { font: 700 16px "Segoe UI", "Helvetica Neue", sans-serif; fill: #f1f5f9; }
+      .hsm { font: 700 14px "Segoe UI", "Helvetica Neue", sans-serif; fill: #e2e8f0; }
+      .p { font: 500 12.5px "Segoe UI", "Helvetica Neue", sans-serif; fill: #94a3b8; }
+      .mono { font: 600 12px ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; fill: #bae6fd; }
+      .chip { font: 700 11px "Segoe UI", "Helvetica Neue", sans-serif; fill: #0f172a; }
+      .legend { font: 600 12px "Segoe UI", "Helvetica Neue", sans-serif; fill: #cbd5e1; }
+      .tiny { font: 500 11px "Segoe UI", "Helvetica Neue", sans-serif; fill: #64748b; }
+    </style>
+  </defs>
+
+  <rect width="1560" height="1040" fill="url(#bg)"/>
+  <rect x="24" y="24" width="1512" height="992" rx="24" fill="none" stroke="#1e293b" stroke-width="2"/>
+
+  <text class="title" x="56" y="68">birdnet-go-display</text>
+  <text class="subtitle" x="56" y="92">Independent companion sidecar · live family-room display · reference songs · tap-to-hear clips</text>
+  <text class="tiny" x="1188" y="68">Generic example addresses only</text>
+  <text class="tiny" x="1188" y="88">No personal hosts, keys, or clips</text>
+
+  <text class="col" x="56" y="132">1 · CAPTURE AND DETECT</text>
+  <text class="col" x="430" y="132">2 · SIDECAR CONTAINER</text>
+  <text class="col" x="1188" y="132">3 · HOUSEHOLD SCREENS</text>
+
+  <!-- Left: mic -->
+  <g filter="url(#soft)">
+    <rect x="56" y="152" width="300" height="148" rx="18" fill="url(#card)" stroke="#334155"/>
+  </g>
+  <rect x="76" y="172" width="44" height="44" rx="12" fill="#0f766e"/>
+  <circle cx="98" cy="190" r="7" fill="#ccfbf1"/>
+  <rect x="94" y="198" width="8" height="12" rx="2" fill="#ccfbf1"/>
+  <text class="h" x="132" y="190">Backyard Mic</text>
+  <text class="p" x="132" y="210">or RTSP Stream</text>
+  <text class="p" x="76" y="246">Local USB / I2S microphone, or a</text>
+  <text class="p" x="76" y="266">network camera / remote mic feed.</text>
+  <text class="p" x="76" y="286">Audio stays with BirdNET-Go.</text>
+
+  <path d="M206 300 L206 338" stroke="#7dd3fc" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text class="tiny" x="218" y="326">PCM / RTSP</text>
+
+  <!-- Left: BirdNET-Go -->
+  <g filter="url(#soft)">
+    <rect x="56" y="350" width="300" height="248" rx="18" fill="url(#card)" stroke="#f59e0b" stroke-opacity="0.55"/>
+  </g>
+  <rect x="76" y="370" width="44" height="44" rx="12" fill="#b45309"/>
+  <text class="chip" x="86" y="397">BG</text>
+  <text class="h" x="132" y="388">BirdNET-Go</text>
+  <text class="p" x="132" y="408">Companion detector</text>
+  <text class="mono" x="76" y="444">http://birdnet-go.local:8080</text>
+  <text class="p" x="76" y="472">HTTP REST + SSE API</text>
+  <text class="p" x="76" y="494">• /api/v2/detections/stream</text>
+  <text class="p" x="76" y="514">• detection clips and spectrograms</text>
+  <text class="p" x="76" y="534">• species metadata and sources</text>
+  <text class="p" x="76" y="566">This display never opens the</text>
+  <text class="p" x="76" y="584">BirdNET-Go database or files.</text>
+
+  <!-- Arrow left to center -->
+  <path d="M356 474 L418 474" stroke="#7dd3fc" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text class="tiny" x="360" y="462">REST</text>
+  <text class="tiny" x="364" y="498">SSE</text>
+
+  <!-- Center sidecar -->
+  <g filter="url(#soft)">
+    <rect x="430" y="152" width="700" height="700" rx="22" fill="url(#sidecar)" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2"/>
+  </g>
+  <text class="h" x="454" y="186">birdnet-go-display Sidecar Container</text>
+  <text class="mono" x="454" y="210">http://your-host:8090</text>
+  <text class="p" x="700" y="210">·  /data volume  ·  linux/amd64 + linux/arm64</text>
+  <rect x="980" y="172" width="126" height="26" rx="13" fill="#0ea5e9"/>
+  <text class="chip" x="998" y="190">port 8090</text>
+
+  <!-- Module: API/SSE -->
+  <rect x="454" y="232" width="652" height="88" rx="14" fill="#1e293b" stroke="#334155"/>
+  <rect x="470" y="250" width="10" height="52" rx="5" fill="#38bdf8"/>
+  <text class="hsm" x="496" y="266">API / SSE Client</text>
+  <text class="p" x="496" y="288">Subscribes to live detections and polls recent history.</text>
+  <text class="p" x="496" y="306">Applies confidence floor, source names, and card windows.</text>
+
+  <!-- Module: proxy cache -->
+  <rect x="454" y="332" width="652" height="88" rx="14" fill="#1e293b" stroke="#334155"/>
+  <rect x="470" y="350" width="10" height="52" rx="5" fill="#22d3ee"/>
+  <text class="hsm" x="496" y="366">Clip and Spectrogram Proxy + Size-Capped LRU Cache</text>
+  <text class="p" x="496" y="388">Streams original BirdNET-Go clips and spectrograms on tap.</text>
+  <text class="p" x="496" y="406">Optional LRU cache, default 250–500 MB, safe for Pi SD and HA Green eMMC.</text>
+
+  <!-- Module: songs -->
+  <rect x="454" y="432" width="652" height="128" rx="14" fill="#1e293b" stroke="#334155"/>
+  <rect x="470" y="450" width="10" height="92" rx="5" fill="#a78bfa"/>
+  <text class="hsm" x="496" y="466">Reference Song Fetcher  ·  zero local AI</text>
+  <text class="p" x="496" y="488">Xeno-canto API v3 (optional user key) with strict ND exclusion.</text>
+  <text class="p" x="496" y="508">Wikimedia Commons fallback: CC0 / PD / CC BY / CC BY-SA / CC BY-NC / CC BY-NC-SA.</text>
+  <text class="p" x="496" y="528">FFmpeg normalizes keepers to −18 LUFS. Per-clip recordist, ID, and license stay visible.</text>
+  <text class="p" x="496" y="548">Never stores ND media. Never bundles example audio in this repository.</text>
+
+  <!-- Module: call type -->
+  <rect x="454" y="572" width="652" height="88" rx="14" fill="#1e293b" stroke="#64748b" stroke-dasharray="6 5"/>
+  <rect x="470" y="590" width="10" height="52" rx="5" fill="#f97316"/>
+  <text class="hsm" x="496" y="606">Optional Call Type Classifier  ·  off by default</text>
+  <text class="p" x="496" y="628">Downloads the BirdNET v2.4 embeddings ONNX model only when enabled.</text>
+  <text class="p" x="496" y="646">Alarm / alert / distress flags outrank Now and Playing card borders.</text>
+
+  <!-- Module: admin -->
+  <rect x="454" y="672" width="652" height="88" rx="14" fill="#1e293b" stroke="#334155"/>
+  <rect x="470" y="690" width="10" height="52" rx="5" fill="#4ade80"/>
+  <text class="hsm" x="496" y="706">/admin Settings UI  ·  direct or Home Assistant Ingress</text>
+  <text class="p" x="496" y="728">BirdNET-Go URL, Xeno-canto key, mic names, confidence, song timings,</text>
+  <text class="p" x="496" y="746">quiet hours, volume, cache cap, layout density, and Call Type toggle.</text>
+
+  <text class="tiny" x="454" y="788">Config: environment variables and /data/config.json  ·  non-root container  ·  health check on /health</text>
+  <text class="tiny" x="454" y="808">Card states later: First time! / New · Rare · Now · Playing · Alarm</text>
+  <text class="tiny" x="454" y="828">Tap a card to hear the original clip and pause reference-song playback.</text>
+
+  <!-- Arrow center to right -->
+  <path d="M1130 474 L1176 474" stroke="#7dd3fc" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text class="tiny" x="1134" y="462">HTTP</text>
+  <text class="tiny" x="1132" y="498">audio</text>
+
+  <!-- Right screens -->
+  <g filter="url(#soft)">
+    <rect x="1188" y="152" width="316" height="148" rx="18" fill="url(#card)" stroke="#334155"/>
+  </g>
+  <rect x="1208" y="172" width="44" height="44" rx="12" fill="#0369a1"/>
+  <text class="chip" x="1218" y="199">WEB</text>
+  <text class="h" x="1264" y="190">Web Browser</text>
+  <text class="p" x="1264" y="210">Any modern browser</text>
+  <text class="p" x="1208" y="246">Open http://your-host:8090 on a</text>
+  <text class="p" x="1208" y="266">laptop or kitchen computer.</text>
+  <text class="p" x="1208" y="286">Live cards update over the page.</text>
+
+  <g filter="url(#soft)">
+    <rect x="1188" y="324" width="316" height="148" rx="18" fill="url(#card)" stroke="#334155"/>
+  </g>
+  <rect x="1208" y="344" width="44" height="44" rx="12" fill="#0f766e"/>
+  <text class="chip" x="1216" y="371">TAB</text>
+  <text class="h" x="1264" y="362">Wall Tablet / Kiosk</text>
+  <text class="p" x="1264" y="382">Always-on family display</text>
+  <text class="p" x="1208" y="418">Adaptive density for a hallway,</text>
+  <text class="p" x="1208" y="438">kitchen wall, or living-room shelf.</text>
+  <text class="p" x="1208" y="458">Especially handy for owls at night.</text>
+
+  <g filter="url(#soft)">
+    <rect x="1188" y="496" width="316" height="168" rx="18" fill="url(#card)" stroke="#334155"/>
+  </g>
+  <rect x="1208" y="516" width="44" height="44" rx="12" fill="#1d4ed8"/>
+  <text class="chip" x="1220" y="543">HA</text>
+  <text class="h" x="1264" y="534">Home Assistant</text>
+  <text class="p" x="1264" y="554">Ingress wrapper</text>
+  <text class="p" x="1208" y="590">Thin App / Ingress shell around</text>
+  <text class="p" x="1208" y="610">the same sidecar UI. No custom</text>
+  <text class="p" x="1208" y="630">Lovelace card required.</text>
+  <text class="p" x="1208" y="650">/admin remains reachable in Ingress.</text>
+
+  <!-- Legend -->
+  <rect x="56" y="872" width="1448" height="116" rx="18" fill="#0f172a" stroke="#1e293b"/>
+  <text class="col" x="76" y="900">CARD LANGUAGE  ·  LATER STEPS</text>
+
+  <rect x="76" y="918" width="250" height="50" rx="12" fill="#1e293b" stroke="#f8fafc"/>
+  <text class="legend" x="92" y="940">First time! / New</text>
+  <text class="tiny" x="92" y="956">Pinned · default 12h · local Clear</text>
+
+  <rect x="342" y="918" width="210" height="50" rx="12" fill="#1e293b" stroke="#fbbf24"/>
+  <text class="legend" x="358" y="940">Rare</text>
+  <text class="tiny" x="358" y="956">Rare-visitor badge</text>
+
+  <rect x="568" y="918" width="230" height="50" rx="12" fill="#1e293b" stroke="#4ade80"/>
+  <text class="legend" x="584" y="940">Now</text>
+  <text class="tiny" x="584" y="956">Green pulse · default 90s</text>
+
+  <rect x="814" y="918" width="250" height="50" rx="12" fill="#1e293b" stroke="#c084fc"/>
+  <text class="legend" x="830" y="940">Playing</text>
+  <text class="tiny" x="830" y="956">Purple flash · reference song</text>
+
+  <rect x="1080" y="918" width="250" height="50" rx="12" fill="#1e293b" stroke="#f87171"/>
+  <text class="legend" x="1096" y="940">Alarm</text>
+  <text class="tiny" x="1096" y="956">Red flash · highest priority</text>
+
+  <text class="tiny" x="76" y="1014">birdnet-go-display is not affiliated with or endorsed by BirdNET or BirdNET-Go. Step 1 ships the scaffold, health check, and placeholder pages.</text>
+</svg>

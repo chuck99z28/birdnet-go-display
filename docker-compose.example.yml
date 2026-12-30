@@ -1,0 +1,37 @@
+# Example compose file for birdnet-go-display.
+# Copy to docker-compose.yml and adjust the BirdNET-Go URL for your LAN.
+# Use generic hostnames only — never commit real addresses, keys, or clip data.
+
+services:
+  birdnet-go-display:
+    build: .
+    image: birdnet-go-display:local
+    container_name: birdnet-go-display
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    environment:
+      BIRDNET_URL: http://birdnet-go.local:8080
+      # Optional. Leave blank to use the Wikimedia Commons fallback later.
+      XENOCANTO_API_KEY: ""
+      CACHE_MAX_MB: "350"
+      CALL_TYPE_ENABLED: "false"
+    volumes:
+      # Named volume (default). Swap for a bind mount if you prefer:
+      # - ./data:/data
+      - birdnet-go-display-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  birdnet-go-display-data:
