@@ -23,6 +23,17 @@ _DEMO_SPECIES: tuple[tuple[str, str, str, float, str, int], ...] = (
     ("Fox Sparrow", "Passerella iliaca", "FOSP", 0.81, "Garden mic", 240),
     ("Dickcissel", "Spiza americana", "DICK", 0.74, "Porch stream", 300),
     ("Black-capped Chickadee", "Poecile atricapillus", "BCCH", 0.91, "Garden mic", 8),
+    ("House Finch", "Haemorhous mexicanus", "HOFI", 0.88, "Garden mic", 4),
+    ("Dark-eyed Junco", "Junco hyemalis", "DEJU", 0.92, "Porch stream", 6),
+    ("Song Sparrow", "Melospiza melodia", "SOSP", 0.86, "Garden mic", 9),
+    ("White-breasted Nuthatch", "Sitta carolinensis", "WBNU", 0.94, "Porch stream", 11),
+    ("Northern Cardinal", "Cardinalis cardinalis", "NOCA", 0.97, "Garden mic", 14),
+    ("Carolina Wren", "Thryothorus ludovicianus", "CARW", 0.83, "Porch stream", 16),
+    ("Tufted Titmouse", "Baeolophus bicolor", "TUTI", 0.90, "Garden mic", 18),
+    ("Brown Creeper", "Certhia americana", "BRCR", 0.79, "Porch stream", 21),
+    ("Golden-crowned Kinglet", "Regulus satrapa", "GCKI", 0.81, "Garden mic", 24),
+    ("Mourning Dove", "Zenaida macroura", "MODO", 0.87, "Porch stream", 27),
+    ("Downy Woodpecker", "Dryobates pubescens", "DOWO", 0.93, "Garden mic", 33),
 )
 
 
@@ -90,6 +101,37 @@ def demo_species_history() -> dict[str, dict[str, str | int]]:
         "Poecile atricapillus": {
             "first_seen": "2026-01-07",
             "all_time": 210,
+            "prior": "2026-12-29",
+        },
+        "Haemorhous mexicanus": {
+            "first_seen": "2026-03-14",
+            "all_time": 96,
+            "prior": "2026-12-29",
+        },
+        "Junco hyemalis": {"first_seen": "2026-10-08", "all_time": 74, "prior": "2026-12-29"},
+        "Melospiza melodia": {"first_seen": "2026-04-02", "all_time": 58, "prior": "2026-12-28"},
+        "Sitta carolinensis": {
+            "first_seen": "2026-02-19",
+            "all_time": 133,
+            "prior": "2026-12-29",
+        },
+        "Cardinalis cardinalis": {
+            "first_seen": "2025-12-11",
+            "all_time": 188,
+            "prior": "2026-12-29",
+        },
+        "Thryothorus ludovicianus": {
+            "first_seen": "2026-05-22",
+            "all_time": 41,
+            "prior": "2026-12-27",
+        },
+        "Baeolophus bicolor": {"first_seen": "2026-01-30", "all_time": 119, "prior": "2026-12-29"},
+        "Certhia americana": {"first_seen": "2026-11-04", "all_time": 17, "prior": "2026-12-26"},
+        "Regulus satrapa": {"first_seen": "2026-10-29", "all_time": 23, "prior": "2026-12-28"},
+        "Zenaida macroura": {"first_seen": "2026-06-16", "all_time": 64, "prior": "2026-12-29"},
+        "Dryobates pubescens": {
+            "first_seen": "2026-03-03",
+            "all_time": 87,
             "prior": "2026-12-29",
         },
     }

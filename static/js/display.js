@@ -87,6 +87,15 @@
     });
   }
 
+  function formatSince(value) {
+    var text = String(value || "").trim();
+    var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+    if (!match) return text;
+    var date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    if (isNaN(date.getTime())) return text;
+    return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+
   function cardHtml(card, clock24) {
     var highlight = card.highlight || "";
     var tags = [];
@@ -109,11 +118,13 @@
       '<div class="card-body">' +
       "<h3>" + escapeHtml(card.common_name) + "</h3>" +
       '<p class="sci">' + escapeHtml(card.scientific_name) + "</p>" +
-      '<p class="meta">' + escapeHtml(card.source_label) + " · " +
-      Math.round((card.confidence || 0) * 100) + "% · Today " + card.today_count +
-      " · All " + card.all_time_count + "</p>" +
-      '<p class="meta">Since ' + escapeHtml(card.first_seen || "") + " · " +
-      formatStamp(card.timestamp, clock24) + "</p>" +
+      '<div class="stats">' +
+      "<span>Today " + card.today_count + " · All " + card.all_time_count + "</span>" +
+      "<span>Conf " + Math.round((card.confidence || 0) * 100) + "%</span>" +
+      "<span>" + formatStamp(card.timestamp, clock24) + " · " +
+      escapeHtml(card.source_label) + "</span>" +
+      "<span>Since " + escapeHtml(formatSince(card.first_seen)) + "</span>" +
+      "</div>" +
       "</div></article>"
     );
   }

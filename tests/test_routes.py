@@ -45,6 +45,15 @@ def test_static_assets_are_served(client: TestClient) -> None:
     assert css.status_code == 200
     assert js.status_code == 200
     assert "text/css" in css.headers["content-type"]
+    stylesheet = css.text
+    assert "grid-auto-rows: minmax(0, 1fr)" not in stylesheet
+    assert "overflow-y: auto" in stylesheet
+    assert "aspect-ratio: 16 / 10" in stylesheet
+    assert "object-position: center 25%" in stylesheet
+    assert ".card-grid > .empty" in stylesheet
+    script = js.text
+    assert 'class="stats"' in script
+    assert "Conf " in script
 
 
 def test_display_api_and_demo_media(client: TestClient) -> None:
@@ -52,6 +61,7 @@ def test_display_api_and_demo_media(client: TestClient) -> None:
     assert snapshot.status_code == 200
     payload = snapshot.json()
     assert "recent" in payload
+    assert 18 <= len(payload["recent"]) <= 20
     photo = client.get("/api/photos/Bubo virginianus")
     assert photo.status_code == 200
     clip = client.get("/api/clips/demo-1")
