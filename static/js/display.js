@@ -39,12 +39,37 @@
     return window.displayUrl ? window.displayUrl(path) : path;
   }
 
+  function callTypePhrase(callType) {
+    var lowered = String(callType || "").toLowerCase();
+    if (!lowered) return "";
+    if (lowered.indexOf("alarm") !== -1 || lowered.indexOf("alert") !== -1) return "alarm call";
+    if (lowered.indexOf("flight") !== -1) return "flight call";
+    if (lowered.indexOf("song") !== -1) return "song";
+    if (lowered.indexOf("call") !== -1) return "call";
+    return "";
+  }
+
+  function nowPlayingText(playing) {
+    if (!playing) return "";
+    if (playing.now_playing) return playing.now_playing;
+    var phrase = callTypePhrase(playing.call_type || (playing.clip && playing.clip.call_type) || "");
+    if (playing.common_name && phrase) return playing.common_name + ", " + phrase;
+    return playing.common_name || "";
+  }
+
+  function updateSoundPill() {
+    var playing = snapshot && snapshot.playback && snapshot.playback.playing;
+    var label = soundOn ? "Sound on" : "Sound off";
+    var nowPlaying = nowPlayingText(playing);
+    els.sound.textContent = nowPlaying ? label + " · " + nowPlaying : label;
+    els.sound.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    els.sound.classList.toggle("on", soundOn);
+  }
+
   function setSound(on) {
     soundOn = on;
     localStorage.setItem("bgd-sound", on ? "on" : "off");
-    els.sound.textContent = on ? "Sound on" : "Sound off";
-    els.sound.setAttribute("aria-pressed", on ? "true" : "false");
-    els.sound.classList.toggle("on", on);
+    updateSoundPill();
     els.songPlayer.muted = !on;
     if (!on) els.songPlayer.pause();
     else maybePlaySong();
@@ -153,6 +178,7 @@
     }).join("") || '<p class="empty">Waiting for detections…</p>';
     var playing = data.playback && data.playback.playing;
     updateCredit(playing);
+    updateSoundPill();
     if (data.demo_mode) {
       els.status.textContent = "Demo Mode · fictional sample detections";
     } else if (!data.connected) {
@@ -171,9 +197,14 @@
       return;
     }
     els.credit.classList.remove("no-clip");
-    els.credit.textContent = playing
-      ? playing.attribution
-      : "Reference songs appear here with recordist attribution.";
+    if (!playing) {
+      els.credit.textContent = "Reference songs appear here with recordist attribution.";
+      return;
+    }
+    var nowPlaying = nowPlayingText(playing);
+    els.credit.textContent = nowPlaying
+      ? nowPlaying + " · " + playing.attribution
+      : playing.attribution;
   }
 
   function clearSongPlayer() {

@@ -22,6 +22,7 @@ def test_config_defaults_are_safe_and_blank(isolated_env: Path) -> None:
     assert config.call_type_enabled is False
     assert config.call_type_min_confidence == 0.45
     assert config.call_type_model_url == ""
+    assert config.match_song_to_call_type is True
     assert config.default_source_name == ""
     assert config.demo_mode is False
     assert config.display_title == "birdnet-go-display"

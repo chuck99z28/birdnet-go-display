@@ -41,6 +41,7 @@ DEFAULTS: dict[str, Any] = {
     "call_type_enabled": False,
     "call_type_min_confidence": 0.45,
     "call_type_model_url": "",
+    "match_song_to_call_type": True,
     "default_source_name": "",
     "demo_mode": False,
     "display_title": "birdnet-go-display",
@@ -76,6 +77,7 @@ _ENV_MAP: dict[str, str] = {
     "CALL_TYPE_ENABLED": "call_type_enabled",
     "CALL_TYPE_MIN_CONFIDENCE": "call_type_min_confidence",
     "CALL_TYPE_MODEL_URL": "call_type_model_url",
+    "MATCH_SONG_TO_CALL_TYPE": "match_song_to_call_type",
     "DEFAULT_SOURCE_NAME": "default_source_name",
     "DEMO_MODE": "demo_mode",
     "DISPLAY_TITLE": "display_title",
@@ -83,7 +85,7 @@ _ENV_MAP: dict[str, str] = {
     "PORT": "port",
 }
 
-_BOOL_FIELDS = {"call_type_enabled", "demo_mode", "clock_24h"}
+_BOOL_FIELDS = {"call_type_enabled", "demo_mode", "clock_24h", "match_song_to_call_type"}
 _INT_FIELDS = {
     "new_window_hours",
     "now_window_seconds",
@@ -135,6 +137,7 @@ class AppConfig:
     call_type_enabled: bool
     call_type_min_confidence: float
     call_type_model_url: str
+    match_song_to_call_type: bool
     default_source_name: str
     demo_mode: bool
     display_title: str

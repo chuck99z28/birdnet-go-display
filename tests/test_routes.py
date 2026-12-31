@@ -34,6 +34,7 @@ def test_display_route_renders_live_shell(client: TestClient) -> None:
     assert 'id="call_type_min_confidence"' in admin.text
     assert 'id="call_type_model_url"' in admin.text
     assert 'id="rebuild-call-type"' in admin.text
+    assert 'id="match_song_to_call_type"' in admin.text
 
 
 def test_admin_route_renders_settings(client: TestClient) -> None:

@@ -12,3 +12,4 @@
 - `/admin` can set a default source name when BirdNET-Go omits mic/source labels.
 - Bird photos no longer show a relative-age pill; the Now badge and card timestamp remain.
 - Static CSS/JS URLs are cache-busted with the app version, and `/static/` responses send `Cache-Control: no-cache`.
+- When Call Type is on, reference-song playback can prefer a cached clip of the same call type, with an `/admin` toggle and per-type library counts.

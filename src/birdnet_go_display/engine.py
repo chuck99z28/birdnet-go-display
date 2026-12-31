@@ -173,6 +173,8 @@ class DisplayEngine:
                     detection.common_name,
                     max_queue=self.config.song_max_queue,
                     cooldown_seconds=self.config.song_cooldown_seconds,
+                    detection_id=detection.id,
+                    call_type=detection.call_type,
                 )
             self.detections = list(by_id.values())
             cutoff = utcnow() - timedelta(days=2)
@@ -190,6 +192,7 @@ class DisplayEngine:
                 scientific_name=card["scientific_name"],
                 api_key=self.config.xenocanto_api_key,
                 max_seconds=self.config.song_max_seconds,
+                prefer_call_types=self.config.call_type_enabled,
             )
             refreshed += len(added)
         if self.config.call_type_enabled:
@@ -265,6 +268,7 @@ class DisplayEngine:
         current = self.playback.current
         if current and current.clip and self.song_file(current.clip.filename) is None:
             self.playback.drop_current()
+        self._refresh_queued_call_types()
         self.playback.tick(
             gap_seconds=self.config.song_gap_seconds,
             max_seconds=self.config.song_max_seconds,
@@ -273,8 +277,27 @@ class DisplayEngine:
             pick_clip=self._pick_playable_clip,
         )
 
-    def _pick_playable_clip(self, scientific_name: str) -> SongClip | None:
-        clip = self.songs.pick_clip(scientific_name)
+    def _refresh_queued_call_types(self) -> None:
+        if not self.config.call_type_enabled:
+            for item in self.playback.queue:
+                item.call_type = ""
+            return
+        by_id = {detection.id: detection for detection in self.detections}
+        latest: dict[str, Detection] = {}
+        for detection in self.detections:
+            previous = latest.get(detection.scientific_name)
+            if previous is None or detection.timestamp >= previous.timestamp:
+                latest[detection.scientific_name] = detection
+        for item in self.playback.queue:
+            detection = by_id.get(item.detection_id) or latest.get(item.scientific_name)
+            if detection is not None and detection.call_type:
+                item.call_type = detection.call_type
+
+    def _pick_playable_clip(self, scientific_name: str, call_type: str = "") -> SongClip | None:
+        wanted = ""
+        if self.config.call_type_enabled and self.config.match_song_to_call_type:
+            wanted = call_type
+        clip = self.songs.pick_clip(scientific_name, wanted)
         if clip is None or self.song_file(clip.filename) is None:
             return None
         return clip

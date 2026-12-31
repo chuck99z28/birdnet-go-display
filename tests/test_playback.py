@@ -49,7 +49,7 @@ def test_queue_respects_gap_and_quiet_hours() -> None:
         max_seconds=20,
         quiet_start="22:00",
         quiet_end="07:00",
-        pick_clip=lambda _name: _clip("chickadee"),
+        pick_clip=lambda _name, _call_type="": _clip("chickadee"),
         now=noon,
     )
     assert playing is not None
@@ -60,7 +60,7 @@ def test_queue_respects_gap_and_quiet_hours() -> None:
         max_seconds=20,
         quiet_start="22:00",
         quiet_end="07:00",
-        pick_clip=lambda _name: _clip("owl"),
+        pick_clip=lambda _name, _call_type="": _clip("owl"),
         now=noon + timedelta(seconds=23),
     )
     assert blocked is None
@@ -70,7 +70,7 @@ def test_queue_respects_gap_and_quiet_hours() -> None:
         max_seconds=20,
         quiet_start="22:00",
         quiet_end="07:00",
-        pick_clip=lambda _name: _clip("owl"),
+        pick_clip=lambda _name, _call_type="": _clip("owl"),
         now=night,
     )
     assert quiet is None
@@ -88,7 +88,7 @@ def test_missing_clip_is_not_played() -> None:
         max_seconds=20,
         quiet_start="22:00",
         quiet_end="07:00",
-        pick_clip=lambda _name: None,
+        pick_clip=lambda _name, _call_type="": None,
         now=noon,
     )
     assert playing is None
@@ -107,7 +107,7 @@ def test_drop_current_clears_missing_song() -> None:
         max_seconds=20,
         quiet_start="22:00",
         quiet_end="07:00",
-        pick_clip=lambda _name: _clip("chickadee"),
+        pick_clip=lambda _name, _call_type="": _clip("chickadee"),
         now=noon,
     )
     assert playing is not None
