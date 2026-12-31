@@ -22,11 +22,12 @@ You should receive an acknowledgement after the report is reviewed.
 
 ## Deployment notes
 
-- `/admin` has no built-in login. Keep the display on a trusted LAN, behind
-  Home Assistant Ingress, or behind a reverse proxy that you control.
-- Optional BirdNET-Go tokens and Xeno-canto API keys are stored in
-  `/data/config.json`. Do not commit that file or expose `/data`.
-- Do not publish port 8090 to the public internet without additional access
-  control.
+- `/admin` has no password and no built-in login. Keep the display (port 8090
+  and `/admin`) on your home network / LAN only.
+- Never expose the display to the internet: no port-forward, and no public
+  reverse proxy unless you put your own authentication in front.
+- Home Assistant Ingress is fine on a trusted LAN. Optional BirdNET-Go tokens
+  and Xeno-canto API keys are stored in `/data/config.json`. Do not commit that
+  file or expose `/data`.
 - Call Type model files are downloaded only after an explicit opt-in and live
   under `/data/models/`.

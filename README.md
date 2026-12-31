@@ -18,6 +18,8 @@ BirdNET-Go already listens to a backyard microphone or RTSP stream and identifie
 - A Demo Mode with fictional sample detections for previewing the UI without a live BirdNET-Go server
 - An optional local Call Type classifier (Song / Call / Alarm / Flight Call), **off by default**
 
+> **LAN only.** `/admin` has no password. Keep the display (port 8090 and `/admin`) on your home network / LAN. Never expose it to the internet: no port-forward, and no public reverse proxy unless you put your own authentication in front.
+
 ## How the pieces fit together
 
 ![End-to-end architecture flow](docs/architecture.svg)
@@ -105,6 +107,8 @@ Then open:
 - Display: [http://your-host:8090](http://your-host:8090)
 - Admin: [http://your-host:8090/admin](http://your-host:8090/admin)
 - Health: [http://your-host:8090/health](http://your-host:8090/health)
+
+`/admin` has no password. Use these URLs on your home network / LAN only. Do not port-forward 8090 or put a public reverse proxy in front unless that proxy has your own authentication.
 
 `docker-compose.example.yml` mounts a named `/data` volume and sets:
 
@@ -236,6 +240,7 @@ Environment overrides: `CALL_TYPE_ENABLED`, `CALL_TYPE_MIN_CONFIDENCE`, `CALL_TY
 - Every kept reference clip keeps recordist / author, source ID, and license on screen.
 - Wikipedia and Wikimedia Commons photos are accepted only under CC0 / public domain, CC BY, CC BY-SA, CC BY-NC, or CC BY-NC-SA. The overlay shows author and license.
 - Optional Call Type never ships model weights in this repository or in the container image.
+- `/admin` has no password. Keep port 8090 and `/admin` on your home network / LAN only, and never expose them to the internet (no port-forward, no public reverse proxy without your own auth in front).
 
 See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for upstream licenses and compliance notes, [SECURITY.md](SECURITY.md) for reporting, and [CONTRIBUTING.md](CONTRIBUTING.md) for development notes.
 
