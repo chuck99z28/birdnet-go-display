@@ -16,7 +16,13 @@ from birdnet_go_display.call_type import CallTypeClassifier, is_alarm_call, norm
 from birdnet_go_display.config import AppConfig, friendly_source_name
 from birdnet_go_display.demo import demo_detections, demo_species_history
 from birdnet_go_display.models import Detection, SpeciesCard, utcnow
-from birdnet_go_display.photos import PhotoStore, fetch_species_photo, is_real_photo
+from birdnet_go_display.photos import (
+    PhotoCredit,
+    PhotoStore,
+    SpeciesPhoto,
+    fetch_species_photo,
+    is_real_photo,
+)
 from birdnet_go_display.playback import PlaybackScheduler
 from birdnet_go_display.songs import SongClip, SongLibrary, refresh_species_songs
 
@@ -340,6 +346,7 @@ class DisplayEngine:
                 is_playing=is_playing,
                 is_alarm=is_alarm,
                 photo_url=f"api/photos/{scientific}",
+                photo_credit=self._cached_photo_credit(scientific),
                 source_label=friendly_source_name(self.config, latest.source),
                 highlight=_highlight(is_alarm, is_playing, is_now, is_new or is_rare),
             )
@@ -352,18 +359,35 @@ class DisplayEngine:
             data = cached.read_bytes()
             if is_real_photo(data):
                 return data, _image_type(data)
-        data = None
+        photo = None
         if not self.config.demo_mode:
-            data = fetch_species_photo(
-                scientific_name,
-                birdnet_url=self.config.birdnet_url,
-                api_token=self.config.birdnet_api_token,
+            photo = _as_species_photo(
+                fetch_species_photo(
+                    scientific_name,
+                    birdnet_url=self.config.birdnet_url,
+                    api_token=self.config.birdnet_api_token,
+                )
             )
-        if is_real_photo(data):
-            self.photos.store(scientific_name, data)
-            return data, _image_type(data)
+        if photo is not None and is_real_photo(photo.data):
+            self.photos.store(scientific_name, photo.data, photo.credit)
+            return photo.data, _image_type(photo.data)
         placeholder = self.photos.placeholder_bytes()
         return placeholder, "image/svg+xml"
+
+    def photo_credit(self, scientific_name: str) -> dict[str, str]:
+        cached = self.photos.get_credit(scientific_name)
+        if cached is not None:
+            return cached.to_dict()
+        if self.photos.get_cached(scientific_name) is None and not self.config.demo_mode:
+            self.photo_bytes(scientific_name)
+            cached = self.photos.get_credit(scientific_name)
+            if cached is not None:
+                return cached.to_dict()
+        return PhotoCredit(source="placeholder").to_dict()
+
+    def _cached_photo_credit(self, scientific_name: str) -> str:
+        cached = self.photos.get_credit(scientific_name)
+        return cached.attribution_line() if cached is not None else ""
 
     def _configure_call_type(self) -> None:
         self.call_type.configure(
@@ -584,6 +608,19 @@ def _is_rare_return(prior: str, today: str, months: int) -> bool:
     except ValueError:
         return False
     return (current - previous).days >= max(1, months) * 30
+
+
+def _as_species_photo(result: SpeciesPhoto | bytes | None) -> SpeciesPhoto | None:
+    if result is None:
+        return None
+    if isinstance(result, SpeciesPhoto):
+        return result
+    if isinstance(result, (bytes, bytearray)) and is_real_photo(bytes(result)):
+        return SpeciesPhoto(
+            data=bytes(result),
+            credit=PhotoCredit(source="BirdNET-Go"),
+        )
+    return None
 
 
 def _image_type(data: bytes) -> str:

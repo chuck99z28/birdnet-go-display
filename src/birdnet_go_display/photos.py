@@ -1,14 +1,18 @@
-"""Species photo lookup with BirdNET-Go, Wikipedia fallback, and SVG placeholder."""
+"""Species photo lookup with license checks and per-photo attribution."""
 
 from __future__ import annotations
 
+import json
+import re
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urlparse
 
 import httpx
 
 from birdnet_go_display.cache import LruCache
+from birdnet_go_display.licenses import is_allowed_license, license_label
 
 # Wikimedia currently 403s User-Agents whose client token is "birdnet-go-display/…".
 # The underscore form stays descriptive, includes the project URL, and is accepted.
@@ -33,6 +37,53 @@ _SKIP_TITLE_MARKERS = (
     "locator",
     "silhouette",
 )
+_COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+_THUMB_PREFIX = re.compile(r"^\d+px-", re.IGNORECASE)
+
+
+@dataclass(slots=True)
+class PhotoCredit:
+    """Author, license, and source for one species photo."""
+
+    author: str = ""
+    license: str = ""
+    source: str = ""
+    source_url: str = ""
+    title: str = ""
+
+    def attribution_line(self) -> str:
+        if self.source == "BirdNET-Go" and not self.author and not self.license:
+            return "Photo: BirdNET-Go species image"
+        if self.source == "placeholder":
+            return ""
+        author = self.author or "Unknown author"
+        license_text = self.license or "Unknown license"
+        source = self.source or "Wikimedia"
+        title = f"{self.title}, " if self.title else ""
+        return f"Photo: {title}{author}, {license_text} ({source})"
+
+    def to_dict(self) -> dict[str, str]:
+        payload = asdict(self)
+        payload["attribution"] = self.attribution_line()
+        return payload
+
+    @classmethod
+    def from_dict(cls, raw: Any) -> PhotoCredit:
+        if not isinstance(raw, dict):
+            return cls()
+        return cls(
+            author=str(raw.get("author") or ""),
+            license=str(raw.get("license") or ""),
+            source=str(raw.get("source") or ""),
+            source_url=str(raw.get("source_url") or ""),
+            title=str(raw.get("title") or ""),
+        )
+
+
+@dataclass(slots=True)
+class SpeciesPhoto:
+    data: bytes
+    credit: PhotoCredit
 
 
 def is_placeholder_image(data: bytes) -> bool:
@@ -61,13 +112,41 @@ class PhotoStore:
         data = path.read_bytes()
         if not is_real_photo(data):
             path.unlink(missing_ok=True)
+            self._meta_path(scientific_name).unlink(missing_ok=True)
             return None
         return path
 
-    def store(self, scientific_name: str, data: bytes) -> Path | None:
+    def get_credit(self, scientific_name: str) -> PhotoCredit | None:
+        path = self.cache.get(f"photo-meta:{scientific_name}", ".json")
+        if path is None:
+            return None
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+        credit = PhotoCredit.from_dict(raw)
+        return credit if credit.attribution_line() or credit.source else None
+
+    def store(
+        self,
+        scientific_name: str,
+        data: bytes,
+        credit: PhotoCredit | None = None,
+    ) -> Path | None:
         if not is_real_photo(data):
             return None
-        return self.cache.put_bytes(f"photo:{scientific_name}", data, ".img")
+        path = self.cache.put_bytes(f"photo:{scientific_name}", data, ".img")
+        if credit is not None:
+            payload = json.dumps(credit.to_dict(), indent=2) + "\n"
+            self.cache.put_bytes(
+                f"photo-meta:{scientific_name}",
+                payload.encode("utf-8"),
+                ".json",
+            )
+        return path
+
+    def _meta_path(self, scientific_name: str) -> Path:
+        return self.cache.path_for(f"photo-meta:{scientific_name}", ".json")
 
 
 def fetch_species_photo(
@@ -76,65 +155,52 @@ def fetch_species_photo(
     birdnet_url: str = "",
     api_token: str = "",
     client: httpx.Client | None = None,
-) -> bytes | None:
+) -> SpeciesPhoto | None:
     owns_client = client is None
     headers = {"User-Agent": USER_AGENT}
     if api_token:
         headers["Authorization"] = f"Bearer {api_token}"
     http = client or httpx.Client(timeout=15.0, headers=headers, follow_redirects=True)
     try:
+        wiki_photo = _photo_from_wikipedia(http, scientific_name)
+        if wiki_photo:
+            return wiki_photo
+        commons_photo = _photo_from_commons(http, scientific_name)
+        if commons_photo:
+            return commons_photo
         if birdnet_url:
             url = birdnet_url.rstrip("/") + f"/api/v2/media/image/{quote(scientific_name)}"
             photo = _get_image(http, url)
             if photo:
-                return photo
-        wiki = (
-            "https://en.wikipedia.org/api/rest_v1/page/summary/"
-            + quote(scientific_name.replace(" ", "_"))
-        )
-        try:
-            response = http.get(
-                wiki,
-                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-            )
-            if response.status_code < 400:
-                payload = response.json()
-                photo = _photo_from_wikipedia_summary(http, payload)
-                if photo:
-                    return photo
-        except (httpx.HTTPError, ValueError):
-            pass
-        commons = "https://commons.wikimedia.org/w/api.php"
-        try:
-            response = http.get(
-                commons,
-                params={
-                    "action": "query",
-                    "format": "json",
-                    "generator": "search",
-                    "gsrsearch": f"{scientific_name} bird",
-                    "gsrnamespace": 6,
-                    "gsrlimit": 8,
-                    "prop": "imageinfo",
-                    "iiprop": "url|mime",
-                },
-                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-            )
-            if response.status_code < 400:
-                pages = response.json().get("query", {}).get("pages", {})
-                for url in _commons_image_urls(pages):
-                    photo = _get_image(http, url)
-                    if photo:
-                        return photo
-        except (httpx.HTTPError, ValueError, AttributeError):
-            return None
+                return SpeciesPhoto(
+                    data=photo,
+                    credit=PhotoCredit(
+                        source="BirdNET-Go",
+                        source_url=url,
+                        title=scientific_name,
+                    ),
+                )
         return None
     finally:
         if owns_client:
             http.close()
 
 
-def _photo_from_wikipedia_summary(client: httpx.Client, payload: Any) -> bytes | None:
+def _photo_from_wikipedia(client: httpx.Client, scientific_name: str) -> SpeciesPhoto | None:
+    wiki = (
+        "https://en.wikipedia.org/api/rest_v1/page/summary/"
+        + quote(scientific_name.replace(" ", "_"))
+    )
+    try:
+        response = client.get(
+            wiki,
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        )
+        if response.status_code >= 400:
+            return None
+        payload = response.json()
+    except (httpx.HTTPError, ValueError):
+        return None
     if not isinstance(payload, dict):
         return None
     seen: set[str] = set()
@@ -143,21 +209,54 @@ def _photo_from_wikipedia_summary(client: httpx.Client, payload: Any) -> bytes |
         if not source or source in seen:
             continue
         seen.add(source)
+        filename = _filename_from_upload_url(source)
+        credit = _commons_credit_for_file(client, filename) if filename else None
+        if credit is None:
+            continue
         photo = _get_image(client, source)
         if photo:
-            return photo
+            return SpeciesPhoto(data=photo, credit=credit)
     return None
 
 
-def _commons_image_urls(pages: Any) -> list[str]:
+def _photo_from_commons(client: httpx.Client, scientific_name: str) -> SpeciesPhoto | None:
+    try:
+        response = client.get(
+            _COMMONS_API,
+            params={
+                "action": "query",
+                "format": "json",
+                "generator": "search",
+                "gsrsearch": f"{scientific_name} bird",
+                "gsrnamespace": 6,
+                "gsrlimit": 8,
+                "prop": "imageinfo",
+                "iiprop": "url|mime|extmetadata",
+            },
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        )
+        if response.status_code >= 400:
+            return None
+        pages = response.json().get("query", {}).get("pages", {})
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return None
+    for url, credit in _commons_photo_candidates(pages):
+        photo = _get_image(client, url)
+        if photo:
+            return SpeciesPhoto(data=photo, credit=credit)
+    return None
+
+
+def _commons_photo_candidates(pages: Any) -> list[tuple[str, PhotoCredit]]:
     if not isinstance(pages, dict):
         return []
-    ranked: list[tuple[int, str]] = []
+    ranked: list[tuple[int, str, PhotoCredit]] = []
     for page in pages.values():
         if not isinstance(page, dict):
             continue
-        title = str(page.get("title") or "").lower()
-        if any(marker in title for marker in _SKIP_TITLE_MARKERS):
+        title = str(page.get("title") or "")
+        lowered = title.lower()
+        if any(marker in lowered for marker in _SKIP_TITLE_MARKERS):
             continue
         info = (page.get("imageinfo") or [{}])[0]
         if not isinstance(info, dict):
@@ -168,12 +267,108 @@ def _commons_image_urls(pages: Any) -> list[str]:
             continue
         if "svg" in mime or url.lower().endswith(".svg"):
             continue
+        license_raw = _commons_license(info)
+        if not is_allowed_license(license_raw):
+            continue
         preferred = mime in _PREFERRED_MIMES or url.lower().endswith(
             (".jpg", ".jpeg", ".png", ".webp")
         )
-        ranked.append((0 if preferred else 1, url))
+        credit = PhotoCredit(
+            author=_commons_artist(info),
+            license=license_label(license_raw),
+            source="Wikimedia Commons",
+            source_url=_commons_file_page(title),
+            title=title.replace("File:", ""),
+        )
+        ranked.append((0 if preferred else 1, url, credit))
     ranked.sort(key=lambda item: item[0])
-    return [url for _, url in ranked]
+    return [(url, credit) for _, url, credit in ranked]
+
+
+def _commons_credit_for_file(client: httpx.Client, filename: str) -> PhotoCredit | None:
+    title = filename if filename.lower().startswith("file:") else f"File:{filename}"
+    try:
+        response = client.get(
+            _COMMONS_API,
+            params={
+                "action": "query",
+                "format": "json",
+                "titles": title,
+                "prop": "imageinfo",
+                "iiprop": "url|mime|extmetadata",
+            },
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        )
+        if response.status_code >= 400:
+            return None
+        pages = response.json().get("query", {}).get("pages", {})
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return None
+    if not isinstance(pages, dict):
+        return None
+    for page in pages.values():
+        if not isinstance(page, dict) or page.get("missing") is not None:
+            continue
+        info = (page.get("imageinfo") or [{}])[0]
+        if not isinstance(info, dict):
+            continue
+        license_raw = _commons_license(info)
+        if not is_allowed_license(license_raw):
+            return None
+        page_title = str(page.get("title") or title)
+        return PhotoCredit(
+            author=_commons_artist(info),
+            license=license_label(license_raw),
+            source="Wikimedia Commons",
+            source_url=_commons_file_page(page_title),
+            title=page_title.replace("File:", ""),
+        )
+    return None
+
+
+def _filename_from_upload_url(url: str) -> str:
+    path = unquote(urlparse(url).path)
+    name = path.rsplit("/", 1)[-1]
+    if _THUMB_PREFIX.match(name):
+        name = _THUMB_PREFIX.sub("", name)
+    return name
+
+
+def _commons_license(info: dict[str, Any]) -> str:
+    meta = info.get("extmetadata") or {}
+    for key in ("LicenseShortName", "License", "UsageTerms"):
+        value = meta.get(key, {})
+        if isinstance(value, dict) and value.get("value"):
+            return str(value["value"])
+    return ""
+
+
+def _commons_artist(info: dict[str, Any]) -> str:
+    meta = info.get("extmetadata") or {}
+    artist = meta.get("Artist", {})
+    if isinstance(artist, dict) and artist.get("value"):
+        return _strip_html(str(artist["value"]))
+    return "Wikimedia Commons contributor"
+
+
+def _commons_file_page(title: str) -> str:
+    safe = title if title.lower().startswith("file:") else f"File:{title}"
+    return "https://commons.wikimedia.org/wiki/" + quote(safe.replace(" ", "_"))
+
+
+def _strip_html(value: str) -> str:
+    out: list[str] = []
+    skip = False
+    for char in value:
+        if char == "<":
+            skip = True
+            continue
+        if char == ">":
+            skip = False
+            continue
+        if not skip:
+            out.append(char)
+    return "".join(out).strip() or "Wikimedia Commons contributor"
 
 
 def _get_image(client: httpx.Client, url: str) -> bytes | None:

@@ -25,8 +25,10 @@ from birdnet_go_display.songs import USER_AGENT, XC_ENDPOINT, filter_commons_fil
 BIRDNET_LICENSE_NOTICE = (
     "Call Type uses the BirdNET v2.4 embeddings model from the K. Lisa Yang Center "
     "for Conservation Bioacoustics at the Cornell Lab of Ornithology and Chemnitz "
-    "University of Technology. The model is licensed CC BY-NC-SA 4.0 and is downloaded "
-    "only when you enable Call Type. Powered by BirdNET (https://birdnet.cornell.edu/)."
+    "University of Technology. BirdNET 2.4 is CC BY-NC-SA 4.0; the default ONNX "
+    "backbone download is listed as CC BY-NC 4.0. Non-commercial terms apply. The "
+    "model is downloaded only when you enable Call Type. Powered by BirdNET "
+    "(https://birdnet.cornell.edu/)."
 )
 
 # Verified BirdNET v2.4 embeddings backbone (not species logits).

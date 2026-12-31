@@ -75,6 +75,7 @@ class SpeciesCard:
     is_playing: bool = False
     is_alarm: bool = False
     photo_url: str = ""
+    photo_credit: str = ""
     source_label: str = ""
     highlight: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
@@ -101,5 +102,6 @@ class SpeciesCard:
             "is_playing": self.is_playing,
             "is_alarm": self.is_alarm,
             "photo_url": self.photo_url,
+            "photo_credit": self.photo_credit,
             "highlight": self.highlight,
         }
