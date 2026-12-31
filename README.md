@@ -134,14 +134,16 @@ See [birdnet-go-display/DOCS.md](birdnet-go-display/DOCS.md) for the App wrapper
 Open `/admin` and set at least:
 
 1. **BirdNET-Go URL** — for example `http://birdnet-go.local:8080`. Use **Test Connection** to confirm the sidecar can reach it.
-2. **Optional API token** — only if your BirdNET-Go instance requires one.
+2. **Optional API token** — only if your BirdNET-Go instance requires one. Leave the field blank to keep a saved token, or use **Clear saved token** to remove it.
 3. **Demo Mode** — leave off for a live wall; turn on if you want fictional sample cards first.
 4. **Bird Tile Size** — `small`, `medium`, or `large` (default `large`).
 5. **Default source name** — leave blank to hide a missing mic label, or fill in a household name such as `Garden mic` when BirdNET-Go does not send `source` / `mic` / `node`.
-6. **Xeno-canto API key** — optional, but it improves reference-song coverage and Call Type / call-type song coverage.
+6. **Xeno-canto API key** — optional, but it improves reference-song coverage and Call Type / call-type song coverage. Leave the field blank to keep a saved key, or use **Clear saved key** to remove it.
 7. Save settings.
 
 Other useful knobs: display title (default `birdnet-go-display`), confidence floor, quiet hours, song cooldown / gap / volume, cache cap, layout density, Now-window seconds, and Rare-return months.
+
+If a browser password manager fills the BirdNET-Go API token or Xeno-canto API key with a generated password, ignore that suggestion, paste the real value, and save. If a wrong value was already stored, use **Clear saved token** or **Clear saved key**, then paste the correct value.
 
 ### Local development
 
@@ -159,6 +161,17 @@ The development server listens on port `8090`. Optional Call Type extras: `pip i
 ## Optional Call Type classifier
 
 Call Type is **off by default** (`call_type_enabled = False`). The repository and Docker image **never bundle BirdNET weights**. After you opt in, the sidecar downloads the model into `/data/models/` in the background so `/admin` stays responsive.
+
+### Is this real? (plain English)
+
+It's real, but it's a rough guess, not a sure thing. For each detection:
+
+1. It takes 3 seconds of the actual BirdNET-Go clip.
+2. It runs that through the BirdNET model's "sound fingerprint" (embedding) layer.
+3. It compares the result to fingerprints of labeled recordings of that same species (Song, Call, Alarm, Flight Call), where the labels come from the recordists on Xeno-canto and Wikimedia Commons.
+4. It shows a label only when the closest match is at least 45% similar (configurable) and clearly ahead of the other types. Otherwise the card gets no label.
+
+So the Song / Call tags on the cards are real comparisons against real recordings. Coverage starts thin and grows as reference recordings are added; a free Xeno-canto key helps a lot. When song matching is on, the canned clip played for a tagged card is one its recordist labeled with that same type.
 
 ### What it does
 

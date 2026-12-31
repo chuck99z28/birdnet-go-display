@@ -16,15 +16,20 @@
         <a href="./">Back to the display</a>
       </header>
 
-      <form id="admin-form" class="admin-grid">
+      <form id="admin-form" class="admin-grid" autocomplete="off">
         <section class="panel">
           <h2>BirdNET-Go</h2>
           <label>BirdNET-Go URL
-            <input name="birdnet_url" id="birdnet_url" />
+            <input name="birdnet_url" id="birdnet_url" autocomplete="off" />
           </label>
           <label>Optional API token
-            <input name="birdnet_api_token" id="birdnet_api_token" type="password" placeholder="Leave blank to keep the saved token" />
+            <span class="secret-controls">
+              <input name="birdnet_api_value" id="birdnet_api_value" type="text" class="secret-field" autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="Leave blank to keep the saved token" />
+              <button type="button" class="secret-toggle" data-target="birdnet_api_value">Show</button>
+            </span>
           </label>
+          <p class="hint" id="birdnet-api-status">not set</p>
+          <button type="button" id="clear-birdnet-api">Clear saved token</button>
           <button type="button" id="test-connection">Test Connection</button>
           <p class="hint" id="test-result"></p>
           <label>Default source name
@@ -37,8 +42,13 @@
         <section class="panel">
           <h2>Reference songs</h2>
           <label>Xeno-canto API key
-            <input name="xenocanto_api_key" id="xenocanto_api_key" type="password" placeholder="Optional · leave blank to keep the saved key" />
+            <span class="secret-controls">
+              <input name="xenocanto_api_value" id="xenocanto_api_value" type="text" class="secret-field" autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="Optional · leave blank to keep the saved key" />
+              <button type="button" class="secret-toggle" data-target="xenocanto_api_value">Show</button>
+            </span>
           </label>
+          <p class="hint" id="xenocanto-api-status">not set</p>
+          <button type="button" id="clear-xenocanto-api">Clear saved key</button>
           <label>Per-species cooldown (seconds)
             <input name="song_cooldown_seconds" id="song_cooldown_seconds" type="number" min="0" />
           </label>

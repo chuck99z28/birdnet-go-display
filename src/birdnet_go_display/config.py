@@ -208,6 +208,12 @@ def save_config(config: AppConfig, updates: Mapping[str, Any] | None = None) -> 
     current = config.persistable_dict()
     if updates:
         incoming = dict(updates)
+        if _as_bool(incoming.pop("clear_birdnet_api_token", False)):
+            current["birdnet_api_token"] = ""
+            incoming.pop("birdnet_api_token", None)
+        if _as_bool(incoming.pop("clear_xenocanto_api_key", False)):
+            current["xenocanto_api_key"] = ""
+            incoming.pop("xenocanto_api_key", None)
         for secret in _SECRET_FIELDS:
             value = incoming.get(secret)
             if value in {None, "", "set"}:

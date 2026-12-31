@@ -70,12 +70,20 @@
       });
       setConfidence(config.call_type_min_confidence == null ? 0.45 : config.call_type_min_confidence);
       document.getElementById("mic_friendly_names").value = namesToText(config.mic_friendly_names);
-      document.getElementById("birdnet_api_token").placeholder = config.birdnet_api_token_set
+      document.getElementById("birdnet_api_value").value = "";
+      document.getElementById("xenocanto_api_value").value = "";
+      document.getElementById("birdnet_api_value").placeholder = config.birdnet_api_token_set
         ? "Token saved · leave blank to keep"
         : "Optional";
-      document.getElementById("xenocanto_api_key").placeholder = config.xenocanto_api_key_set
+      document.getElementById("xenocanto_api_value").placeholder = config.xenocanto_api_key_set
         ? "Key saved · leave blank to keep"
         : "Optional · Wikimedia Commons works without a key";
+      document.getElementById("birdnet-api-status").textContent = config.birdnet_api_token_set
+        ? "saved"
+        : "not set";
+      document.getElementById("xenocanto-api-status").textContent = config.xenocanto_api_key_set
+        ? "saved"
+        : "not set";
       var disk = payload.disk || {};
       document.getElementById("disk-usage").textContent =
         "Cache " + Math.round((disk.cache_bytes || 0) / 1048576) + " MB · photos " +
@@ -105,8 +113,8 @@
     });
     body.call_type_min_confidence = Number(document.getElementById("call_type_min_confidence").value);
     body.mic_friendly_names = document.getElementById("mic_friendly_names").value;
-    var token = document.getElementById("birdnet_api_token").value;
-    var key = document.getElementById("xenocanto_api_key").value;
+    var token = document.getElementById("birdnet_api_value").value;
+    var key = document.getElementById("xenocanto_api_value").value;
     if (token) body.birdnet_api_token = token;
     if (key) body.xenocanto_api_key = key;
     fetch(url("api/admin/config"), {
@@ -132,7 +140,7 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         birdnet_url: document.getElementById("birdnet_url").value,
-        birdnet_api_token: document.getElementById("birdnet_api_token").value,
+        birdnet_api_token: document.getElementById("birdnet_api_value").value,
       }),
     }).then(function (res) { return res.json(); }).then(function (result) {
       document.getElementById("test-result").textContent = result.ok
@@ -143,6 +151,34 @@
 
   document.getElementById("clear-cache").addEventListener("click", function () {
     fetch(url("api/admin/cache/clear"), { method: "POST" }).then(load);
+  });
+  document.querySelectorAll(".secret-toggle").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var field = document.getElementById(button.getAttribute("data-target"));
+      if (!field) return;
+      var visible = field.classList.toggle("is-visible");
+      button.textContent = visible ? "Hide" : "Show";
+    });
+  });
+  document.getElementById("clear-birdnet-api").addEventListener("click", function () {
+    fetch(url("api/admin/config"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clear_birdnet_api_token: true }),
+    }).then(function () {
+      document.getElementById("save-result").textContent = "Cleared saved token.";
+      load();
+    });
+  });
+  document.getElementById("clear-xenocanto-api").addEventListener("click", function () {
+    fetch(url("api/admin/config"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clear_xenocanto_api_key: true }),
+    }).then(function () {
+      document.getElementById("save-result").textContent = "Cleared saved key.";
+      load();
+    });
   });
   document.getElementById("refresh-songs").addEventListener("click", function () {
     document.getElementById("song-status").textContent = "Refreshing…";

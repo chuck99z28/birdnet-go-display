@@ -38,6 +38,41 @@ def test_admin_clear_cache(client: TestClient) -> None:
     assert response.json()["ok"] is True
 
 
+def test_admin_secret_clear_flags(client: TestClient) -> None:
+    saved = client.post(
+        "/api/admin/config",
+        json={
+            "demo_mode": True,
+            "birdnet_api_token": "example-token-not-real",
+            "xenocanto_api_key": "example-key-not-real",
+        },
+    )
+    assert saved.status_code == 200
+    assert saved.json()["config"]["birdnet_api_token_set"] is True
+    assert saved.json()["config"]["xenocanto_api_key_set"] is True
+    kept = client.post("/api/admin/config", json={"demo_mode": True, "birdnet_api_token": ""})
+    assert kept.json()["config"]["birdnet_api_token_set"] is True
+    assert load_config().birdnet_api_token == "example-token-not-real"
+    assert load_config().xenocanto_api_key == "example-key-not-real"
+
+    cleared_token = client.post(
+        "/api/admin/config",
+        json={"demo_mode": True, "clear_birdnet_api_token": True},
+    )
+    assert cleared_token.status_code == 200
+    assert cleared_token.json()["config"]["birdnet_api_token_set"] is False
+    assert load_config().birdnet_api_token == ""
+    assert load_config().xenocanto_api_key == "example-key-not-real"
+
+    cleared_key = client.post(
+        "/api/admin/config",
+        json={"demo_mode": True, "clear_xenocanto_api_key": True},
+    )
+    assert cleared_key.status_code == 200
+    assert cleared_key.json()["config"]["xenocanto_api_key_set"] is False
+    assert load_config().xenocanto_api_key == ""
+
+
 def test_admin_tile_size_saves_and_validates(client: TestClient) -> None:
     initial = client.get("/api/admin/config")
     assert initial.status_code == 200
