@@ -1,1 +1,1 @@
-FROM ghcr.io/chuck99z28/birdnet-go-display:0.2.0-dev
+FROM ghcr.io/chuck99z28/birdnet-go-display:1.0.0

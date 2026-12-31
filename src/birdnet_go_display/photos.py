@@ -16,7 +16,7 @@ from birdnet_go_display.licenses import is_allowed_license, license_label
 
 # Wikimedia currently 403s User-Agents whose client token is "birdnet-go-display/…".
 # The underscore form stays descriptive, includes the project URL, and is accepted.
-USER_AGENT = "birdnet_go_display/0.2 (https://github.com/chuck99z28/birdnet-go-display)"
+USER_AGENT = "birdnet_go_display/1.0.0 (https://github.com/chuck99z28/birdnet-go-display)"
 PLACEHOLDER_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img">
   <rect width="320" height="200" fill="#1e293b"/>
   <ellipse cx="168" cy="108" rx="62" ry="38" fill="#334155"/>

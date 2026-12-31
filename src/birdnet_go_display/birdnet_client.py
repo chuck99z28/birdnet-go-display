@@ -11,7 +11,7 @@ import httpx
 
 from birdnet_go_display.models import Detection, parse_timestamp
 
-USER_AGENT = "birdnet-go-display/0.2 (https://github.com/chuck99z28/birdnet-go-display)"
+USER_AGENT = "birdnet-go-display/1.0.0 (https://github.com/chuck99z28/birdnet-go-display)"
 
 
 class BirdNetGoClient:

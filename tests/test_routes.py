@@ -72,7 +72,7 @@ def test_static_assets_are_served(client: TestClient) -> None:
     assert "text/css" in css.headers["content-type"]
     assert css.headers.get("cache-control") == "no-cache"
     assert js.headers.get("cache-control") == "no-cache"
-    busted = client.get("/static/js/display.js?v=0.2.0-dev")
+    busted = client.get("/static/js/display.js?v=1.0.0")
     assert busted.status_code == 200
     html = client.get("/")
     assert html.headers.get("cache-control") == "no-cache"

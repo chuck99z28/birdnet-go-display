@@ -16,7 +16,7 @@ import httpx
 from birdnet_go_display.licenses import is_allowed_license, license_label
 
 # Same Wikimedia-compliant token as photos.py; hyphenated "birdnet-go-display/" is 403.
-USER_AGENT = "birdnet_go_display/0.2 (https://github.com/chuck99z28/birdnet-go-display)"
+USER_AGENT = "birdnet_go_display/1.0.0 (https://github.com/chuck99z28/birdnet-go-display)"
 XC_ENDPOINT = "https://xeno-canto.org/api/3/recordings"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 XC_VOCALIZATIONS = (

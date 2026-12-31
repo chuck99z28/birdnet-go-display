@@ -60,7 +60,7 @@ def _commons_page(
 
 
 def test_user_agent_is_wikimedia_compliant() -> None:
-    expected = f"birdnet_go_display/0.2 ({PROJECT_URL})"
+    expected = f"birdnet_go_display/1.0.0 ({PROJECT_URL})"
     assert expected == USER_AGENT
     assert expected == SONG_USER_AGENT
     assert "species photos" not in USER_AGENT
