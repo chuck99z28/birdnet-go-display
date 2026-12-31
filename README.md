@@ -57,14 +57,14 @@ Border priority, highest first:
 | State | Meaning |
 | --- | --- |
 | **Alarm** | Flashing red border and Alarm tag when optional Call Type classifies the latest clip as Alarm |
-| **Playing** | Flashing purple border and Playing tag while that species' reference song plays |
-| **Now** | Green pulsing border and Now badge for detections inside a configurable window (default 90 seconds) |
+| **Playing** | Flashing purple border and Playing tag while that species' reference song plays. The call-type tag stays visible beside Playing when Call Type is on |
+| **Now** | Green pulsing border and Now badge for detections inside a configurable window (default 90 seconds). The call-type tag stays visible beside Now when Call Type is on |
 | **First time! / New** | First-ever visitor, pinned to the front for a configurable window (default 12 hours) |
 | **Rare** | Species returning after a configurable number of months, also pinned to the front |
 
 The card body already shows the detection clock time, so the photo stays clean: there is no relative-age pill on the image. The green **Now** badge still appears while a bird is currently active.
 
-The header **Sound on / Sound off** pill unlocks tablet audio and mutes playback in one tap.
+The compact header **Sound on / Sound off** pill unlocks tablet audio and mutes playback in one tap. It does not show the species or call type.
 
 ## Reference songs and tap-to-hear
 
@@ -82,7 +82,7 @@ When optional **Call Type** is on, `/admin` can also **Match reference songs to 
 
 To make matching useful, a Call Type library refresh tries to keep at least one cached clip per available type. Xeno-canto uses each recording's `type` field when an API key is set. Wikimedia Commons infers type from title and description keywords such as `alarm`, `call`, `flight call`, and `song`, and leaves the type blank when the wording is unclear. Existing license, length, loudness, and cache rules still apply, and already-cached files are reused.
 
-The Sound pill and now-playing line include the clip type when it is known, for example `Carolina Wren, alarm call`. `/admin` shows per-type reference counts in the song library status.
+The footer now-playing line includes the clip type when it is known, for example `Carolina Wren, alarm call`. The card still uses the purple Playing border/tag and the call-type tag. `/admin` shows per-type reference counts in the song library status.
 
 Playback respects quiet hours, a per-species cooldown, a gap between clips, a maximum queue depth, and clip expiry. Those knobs live in `/admin`.
 
