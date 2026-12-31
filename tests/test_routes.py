@@ -97,7 +97,17 @@ def test_static_assets_are_served(client: TestClient) -> None:
     assert 'class="ago"' not in script
     assert "min ago" not in script
     assert ".ago" not in stylesheet
-    assert "● Now" in script
+    assert 'tag playing">Playing' in script
+    assert 'tag now">Now' in script
+    assert "tag call-type" in script
+    assert "else if (card.is_playing)" in script
+    assert "card.call_type" in script
+    assert script.index("card.call_type") > script.index("card.is_playing")
+    assert 'els.sound.textContent = on ? "Sound on" : "Sound off"' in script
+    assert "Sound on ·" not in script
+    assert "updateSoundPill" not in script
+    assert ".sound-pill.on" in stylesheet
+    assert "box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18)" not in stylesheet
 
 
 def test_display_api_and_demo_media(client: TestClient) -> None:

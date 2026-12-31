@@ -57,19 +57,12 @@
     return playing.common_name || "";
   }
 
-  function updateSoundPill() {
-    var playing = snapshot && snapshot.playback && snapshot.playback.playing;
-    var label = soundOn ? "Sound on" : "Sound off";
-    var nowPlaying = nowPlayingText(playing);
-    els.sound.textContent = nowPlaying ? label + " · " + nowPlaying : label;
-    els.sound.setAttribute("aria-pressed", soundOn ? "true" : "false");
-    els.sound.classList.toggle("on", soundOn);
-  }
-
   function setSound(on) {
     soundOn = on;
     localStorage.setItem("bgd-sound", on ? "on" : "off");
-    updateSoundPill();
+    els.sound.textContent = on ? "Sound on" : "Sound off";
+    els.sound.setAttribute("aria-pressed", on ? "true" : "false");
+    els.sound.classList.toggle("on", on);
     els.songPlayer.muted = !on;
     if (!on) els.songPlayer.pause();
     else maybePlaySong();
@@ -121,13 +114,16 @@
     var highlight = card.highlight || "";
     var tags = [];
     if (card.is_alarm) tags.push('<span class="tag alarm">Alarm</span>');
-    else if (card.is_playing) tags.push('<span class="tag playing">♫ Playing</span>');
-    else if (card.is_now) tags.push('<span class="tag now">● Now</span>');
+    else if (card.is_playing) tags.push('<span class="tag playing">Playing</span>');
+    else if (card.is_now) tags.push('<span class="tag now">Now</span>');
+    if (snapshot && snapshot.call_type_enabled && card.call_type) {
+      var callLabel = String(card.call_type);
+      if (!(card.is_alarm && callLabel === "Alarm")) {
+        tags.push('<span class="tag call-type">' + escapeHtml(callLabel) + "</span>");
+      }
+    }
     if (card.is_new) tags.push('<span class="tag special">First time!</span>');
     if (card.is_rare) tags.push('<span class="tag special">Rare</span>');
-    if (snapshot && snapshot.call_type_enabled && card.call_type) {
-      tags.push('<span class="tag">' + escapeHtml(card.call_type) + "</span>");
-    }
     var source = visibleSource(card.source_label);
     var pinned = Boolean(card.is_new || card.is_rare);
     var clearBtn = pinned
@@ -178,7 +174,6 @@
     }).join("") || '<p class="empty">Waiting for detections…</p>';
     var playing = data.playback && data.playback.playing;
     updateCredit(playing);
-    updateSoundPill();
     if (data.demo_mode) {
       els.status.textContent = "Demo Mode · fictional sample detections";
     } else if (!data.connected) {
