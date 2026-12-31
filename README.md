@@ -162,6 +162,17 @@ The development server listens on port `8090`. Optional Call Type extras: `pip i
 
 Call Type is **off by default** (`call_type_enabled = False`). The repository and Docker image **never bundle BirdNET weights**. After you opt in, the sidecar downloads the model into `/data/models/` in the background so `/admin` stays responsive.
 
+### Is this real? (plain English)
+
+It's real, but it's a rough guess, not a sure thing. For each detection:
+
+1. It takes 3 seconds of the actual BirdNET-Go clip.
+2. It runs that through the BirdNET model's "sound fingerprint" (embedding) layer.
+3. It compares the result to fingerprints of labeled recordings of that same species (Song, Call, Alarm, Flight Call), where the labels come from the recordists on Xeno-canto and Wikimedia Commons.
+4. It shows a label only when the closest match is at least 45% similar (configurable) and clearly ahead of the other types. Otherwise the card gets no label.
+
+So the Song / Call tags on the cards are real comparisons against real recordings. Coverage starts thin and grows as reference recordings are added; a free Xeno-canto key helps a lot. When song matching is on, the canned clip played for a tagged card is one its recordist labeled with that same type.
+
 ### What it does
 
 BirdNET-Go already names the species. Call Type adds a second, local label for the **kind** of vocalization on that detection clip:
