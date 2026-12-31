@@ -26,6 +26,7 @@
     overlayName: document.getElementById("overlay-name"),
     overlaySci: document.getElementById("overlay-sci"),
     overlayMeta: document.getElementById("overlay-meta"),
+    overlayPhotoCredit: document.getElementById("overlay-photo-credit"),
     overlayClipStatus: document.getElementById("overlay-clip-status"),
     storedSpec: document.getElementById("stored-spec"),
     clipPlayer: document.getElementById("clip-player"),
@@ -114,7 +115,8 @@
       '" data-id="' + escapeHtml(card.detection_id) +
       '" data-sci="' + escapeHtml(card.scientific_name) + '">' +
       '<div class="photo-wrap">' +
-      '<img src="' + url(card.photo_url) + '" alt="' + escapeHtml(card.common_name) + '" />' +
+      '<img src="' + url(card.photo_url) + '" alt="' + escapeHtml(card.common_name) +
+      (card.photo_credit ? " — " + escapeHtml(card.photo_credit) : "") + '" />' +
       '<div class="tags">' + tags.join("") + "</div>" +
       clearBtn +
       "</div>" +
@@ -286,6 +288,14 @@
     els.overlayPhoto.src = url(card.photo_url);
     els.overlayName.textContent = card.common_name;
     els.overlaySci.textContent = card.scientific_name;
+    els.overlayPhotoCredit.textContent = card.photo_credit || "";
+    fetch(url("api/photo-meta/" + encodeURIComponent(card.scientific_name)))
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (meta) {
+        if (!overlayOpen || token !== overlayToken || !meta) return;
+        els.overlayPhotoCredit.textContent = meta.attribution || "";
+      })
+      .catch(function () {});
     var clock24 = snapshot && snapshot.layout && snapshot.layout.clock_24h;
     var overlaySource = visibleSource(card.source_label);
     els.overlayMeta.textContent =
@@ -320,6 +330,7 @@
     overlayOpen = false;
     overlayToken += 1;
     els.overlay.classList.add("hidden");
+    els.overlayPhotoCredit.textContent = "";
     clearClipPlayer();
     hideClipStatus();
     stopAnalyzer();

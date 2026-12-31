@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from birdnet_go_display.models import Detection, utcnow
 
@@ -65,9 +65,15 @@ def demo_detections(*, now=None) -> list[Detection]:
     return detections
 
 
-def demo_species_history() -> dict[str, dict[str, str | int]]:
+# Original demo calendar was authored against this day. Shift every date so
+# First-ever / Rare demo cards keep working on later calendar days.
+_DEMO_HISTORY_ANCHOR = date(2026, 12, 30)
+
+
+def demo_species_history(*, today: date | None = None) -> dict[str, dict[str, str | int]]:
     """First-seen / all-time counts used to mark New and Rare demo cards."""
-    return {
+    current = today or utcnow().date()
+    raw = {
         "Bubo virginianus": {"first_seen": "2026-12-30", "all_time": 4, "prior": ""},
         "Aegolius acadicus": {"first_seen": "2026-11-02", "all_time": 18, "prior": "2026-11-02"},
         "Megascops asio": {"first_seen": "2026-10-12", "all_time": 31, "prior": "2026-12-29"},
@@ -135,3 +141,18 @@ def demo_species_history() -> dict[str, dict[str, str | int]]:
             "prior": "2026-12-29",
         },
     }
+    shifted: dict[str, dict[str, str | int]] = {}
+    for scientific, meta in raw.items():
+        shifted[scientific] = {
+            "first_seen": _shift_demo_date(str(meta["first_seen"]), current),
+            "all_time": int(meta["all_time"]),
+            "prior": _shift_demo_date(str(meta["prior"]), current),
+        }
+    return shifted
+
+
+def _shift_demo_date(value: str, today: date) -> str:
+    if not value:
+        return ""
+    original = date.fromisoformat(value)
+    return (today - (_DEMO_HISTORY_ANCHOR - original)).isoformat()

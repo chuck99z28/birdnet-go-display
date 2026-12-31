@@ -61,6 +61,8 @@ include = [
   "/README.md",
   "/LICENSE",
   "/THIRD_PARTY_LICENSES.md",
+  "/SECURITY.md",
+  "/CONTRIBUTING.md",
 ]
 
 [tool.pytest.ini_options]

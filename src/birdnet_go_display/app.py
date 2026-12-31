@@ -139,6 +139,10 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
         engine.playback.resume_after_detection_clip()
         return JSONResponse(engine.playback.snapshot())
 
+    @app.get("/api/photo-meta/{scientific_name:path}")
+    def species_photo_meta(scientific_name: str) -> JSONResponse:
+        return JSONResponse(engine.photo_credit(scientific_name))
+
     @app.get("/api/photos/{scientific_name:path}")
     def species_photo(scientific_name: str) -> Response:
         data, content_type = engine.photo_bytes(scientific_name)

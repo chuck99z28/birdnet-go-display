@@ -26,6 +26,7 @@ manifest.json
 
 *.onnx
 *.npz
+models/
 
 __pycache__/
 *.py[cod]

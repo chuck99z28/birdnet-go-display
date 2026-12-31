@@ -7,7 +7,7 @@ external tools. Review each upstream license before you redistribute a running
 system.
 
 This file lists the projects, APIs, media sources, and Python/runtime
-dependencies that Step 1 already relies on or that later steps will call.
+dependencies used by the current sidecar, including optional Call Type.
 
 ## Companion integration
 
@@ -15,8 +15,8 @@ dependencies that Step 1 already relies on or that later steps will call.
 
 - **Role:** Upstream detector and media server. This sidecar talks to a running
   BirdNET-Go instance strictly over its HTTP REST + SSE API (detections,
-  clips, spectrograms). No BirdNET-Go source, database, or audio is copied
-  into this repository.
+  clips, spectrograms, optional species images). No BirdNET-Go source, database,
+  or audio is copied into this repository.
 - **License:** Creative Commons Attribution-NonCommercial-ShareAlike 4.0
   International (CC BY-NC-SA 4.0).
 - **Compliance notes:** Keep BirdNET-Go attribution if you redistribute a
@@ -39,14 +39,18 @@ dependencies that Step 1 already relies on or that later steps will call.
   (BirdNET v2.4 embeddings backbone: input `INPUT` `[batch, 144000]`, output
   `embedding` `[batch, 1024]`). Users may override the URL in `/admin` or with
   `CALL_TYPE_MODEL_URL`.
+- **ONNX backbone source:**
+  https://huggingface.co/biodiversica/BirdNET-onnx-backbone
+  (`model_backbone.onnx`, extracted from BirdNET v2.4). The Hugging Face model
+  card lists the v2.4 files as **CC BY-NC 4.0**.
 - **Developed by:** K. Lisa Yang Center for Conservation Bioacoustics at the
   Cornell Lab of Ornithology and Chemnitz University of Technology.
 - **BirdNET-Analyzer source license:** MIT.
 - **BirdNET v2.4 model license:** Creative Commons
-  Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0) on current
-  BirdNET-Analyzer / ONNX redistributions. Some earlier model records list
-  CC BY-NC 4.0. **Users must read and follow the license shipped with the
-  model files they download.**
+  Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0), as stated in the
+  BirdNET-Analyzer FAQ. The default ONNX backbone redistribution currently
+  lists **CC BY-NC 4.0**. **Users must read and follow the license shipped with
+  the model files they download.** Non-commercial terms apply in either case.
 - **Required attribution when the model is used:**
   `Powered by BirdNET (https://birdnet.cornell.edu/)`
 - **Compliance notes:** Non-commercial terms apply to BirdNET 2.4 weights.
@@ -56,6 +60,39 @@ dependencies that Step 1 already relies on or that later steps will call.
 - **BirdNET:** https://birdnet.cornell.edu/
 - **Analyzer:** https://github.com/birdnet-team/BirdNET-Analyzer
 - **Model FAQ:** https://birdnet-team.github.io/BirdNET-Analyzer/stable/faq.html
+
+## Species photos
+
+Species photos are fetched at runtime and cached under `/data`. No photos are
+stored in this repository or baked into the Docker image.
+
+Lookup order:
+
+1. Wikipedia / Wikimedia Commons, with license filtering and attribution
+2. BirdNET-Go `/api/v2/media/image/{scientific_name}` if Wikimedia has no
+   usable licensed photo
+3. Built-in SVG placeholder
+
+### Wikipedia and Wikimedia Commons photos
+
+- **Role:** Preferred species photos for the card wall and tap-to-hear overlay.
+- **Licenses:** Each file keeps the license chosen by its uploader.
+- **Compliance notes:**
+  - Accept only **CC0, public domain, CC BY, CC BY-SA, CC BY-NC, and
+    CC BY-NC-SA**.
+  - **Never** accept ND licenses, unknown licenses, or non-free files.
+  - Show **author, license, and source** on the overlay.
+  - Commons metadata can be wrong; treat license filters as a best-effort
+    gate and keep attribution visible.
+- **Wikipedia:** https://en.wikipedia.org/
+- **Commons reuse guide:** https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia
+
+### BirdNET-Go species images
+
+If Wikimedia has no licensed photo, the sidecar may display the image served by
+the user's own BirdNET-Go instance. That image is labeled as a BirdNET-Go
+species image. Operators remain responsible for the media their detector
+provides.
 
 ## Reference-song media sources
 
@@ -74,12 +111,12 @@ in this repository.
 - **Compliance notes:**
   - Strictly **exclude No-Derivatives (ND)** licenses (`CC BY-ND`,
     `CC BY-NC-ND`). Loudness normalization and trimming are derivatives.
-  - Allowed families for later steps: CC0 / PD, CC BY, CC BY-SA, CC BY-NC,
-    CC BY-NC-SA (never ND).
+  - Allowed families: CC0 / PD, CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA
+    (never ND).
   - Preserve **recordist name, XC catalog ID, and CC license** on every clip.
   - Respect Xeno-canto fair-use / API guidance; do not bulk-scrape.
 
-### Wikimedia Commons
+### Wikimedia Commons audio
 
 - **Role:** No-key fallback when Xeno-canto is unavailable or returns no
   usable clip.
@@ -97,17 +134,20 @@ in this repository.
 
 ### FFmpeg
 
-- **Role:** External CLI used to decode and loudness-normalize reference songs
-  to **-18 LUFS**. Invoked as a separate process; not linked into the Python
-  package.
+- **Role:** External CLI used to decode clips and loudness-normalize reference
+  songs to **-18 LUFS**. Invoked as a separate process; not linked into the
+  Python package.
 - **License:** FFmpeg is LGPL-2.1-or-later, with optional GPL components
-  depending on the build. The Debian/Ubuntu `ffmpeg` package installed in the
-  container image is typically GPL-enabled.
+  depending on the build. The Debian `ffmpeg` package installed from
+  `python:3.12-slim` is typically a GPL-enabled build because it includes
+  GPL-licensed codecs.
 - **Compliance notes:** If you redistribute the container image, you are
   redistributing that FFmpeg build. Provide the corresponding FFmpeg license
-  and source offer required by LGPL/GPL. This repository does not modify
-  FFmpeg.
+  notices and satisfy LGPL/GPL source-offer requirements for the binaries in
+  the image. This repository does not modify FFmpeg. The image installs FFmpeg
+  from Debian packages and does not vendor FFmpeg source.
 - **Project:** https://ffmpeg.org/legal.html
+- **Debian copyright:** https://tracker.debian.org/pkg/ffmpeg
 
 ### ONNX Runtime (optional)
 
@@ -120,7 +160,8 @@ in this repository.
 ### NumPy (optional)
 
 - **Role:** Optional array support for Call Type feature extraction.
-- **License:** BSD-3-Clause
+- **License:** BSD-3-Clause (with additional 0BSD / MIT / CC0-1.0 components in
+  the published wheels)
 - **Project:** https://numpy.org/
 
 ## Python web stack (runtime)
@@ -130,6 +171,10 @@ in this repository.
 | [FastAPI](https://github.com/fastapi/fastapi) | MIT | ASGI web framework |
 | [Starlette](https://github.com/encode/starlette) | BSD-3-Clause | ASGI toolkit used by FastAPI |
 | [Uvicorn](https://github.com/encode/uvicorn) | BSD-3-Clause | ASGI server |
+| [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | BirdNET-Go, Xeno-canto, Wikipedia, and Wikimedia HTTP client |
+| [httpcore](https://github.com/encode/httpcore) | BSD-3-Clause | HTTP transport used by HTTPX |
+| [certifi](https://github.com/certifi/python-certifi) | MPL-2.0 | CA bundle used by HTTPX |
+| [idna](https://github.com/kjd/idna) | BSD-3-Clause | Internationalized domain names used by HTTPX |
 | [Pydantic](https://github.com/pydantic/pydantic) | MIT | Request/response validation (FastAPI dependency) |
 | [AnyIO](https://github.com/agronholm/anyio) | MIT | Async compatibility layer |
 | [click](https://github.com/pallets/click) | BSD-3-Clause | CLI helper used by Uvicorn |
@@ -144,13 +189,20 @@ in this repository.
 | [typing-extensions](https://github.com/python/typing_extensions) | PSF-2.0 | Typing backports used by FastAPI / Pydantic |
 | [typing-inspection](https://github.com/pydantic/typing-inspection) | MIT | Runtime typing helpers used by Pydantic |
 | [annotated-doc](https://github.com/fastapi/annotated-doc) | MIT | Docstring helper used by FastAPI |
+| [annotated-types](https://github.com/annotated-types/annotated-types) | MIT | Constraint types used by Pydantic |
+| [pydantic-core](https://github.com/pydantic/pydantic-core) | MIT | Pydantic validation core |
+
+## Front-end assets
+
+The display and `/admin` pages use original HTML, CSS, and JavaScript in
+`static/`. No third-party JS/CSS libraries, web fonts, or icon packs are
+bundled. The admin gear is a Unicode character, not an icon font.
 
 ## Development and CI tools
 
 | Tool | License | Role |
 | --- | --- | --- |
 | [pytest](https://github.com/pytest-dev/pytest) | MIT | Unit tests |
-| [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | BirdNET-Go, Xeno-canto, and Wikimedia HTTP client |
 | [Ruff](https://github.com/astral-sh/ruff) | MIT | Linter |
 | [Hatchling](https://github.com/pypa/hatch) | MIT | Build backend |
 | [Gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Secret scanning in CI |
@@ -166,5 +218,6 @@ not vendor Home Assistant and does not require a custom Lovelace card.
 
 - No BirdNET or BirdNET-Go model weights
 - No Xeno-canto or Wikimedia audio
+- No species photos
 - No detection databases or personal recordings
 - No API keys, tokens, or private host addresses

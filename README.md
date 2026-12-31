@@ -73,10 +73,11 @@ When a new species appears, the sidecar looks up a short, license-safe reference
 - Clips are loudness-normalized with FFmpeg to **−18 LUFS**.
 - **No-Derivatives (ND)** recordings are never downloaded. Allowed families are CC0 / public domain, CC BY, CC BY-SA, CC BY-NC, and CC BY-NC-SA.
 - Every kept clip keeps recordist / author, source ID, and license on screen.
+- Species photos from Wikipedia / Wikimedia Commons keep author and license on the tap-to-hear overlay.
 
 Playback respects quiet hours, a per-species cooldown, a gap between clips, a maximum queue depth, and clip expiry. Those knobs live in `/admin`.
 
-Tap any card to open the overlay: species photo, the original BirdNET-Go detection clip, and a spectrogram / live analyzer view. Demo Mode has no real clips, so the overlay stays quiet and shows a placeholder spectrogram.
+Tap any card to open the overlay: species photo, photo author and license, the original BirdNET-Go detection clip, and a spectrogram / live analyzer view. Demo Mode has no real clips, so the overlay stays quiet and shows a placeholder spectrogram.
 
 ## Setup from scratch
 
@@ -184,7 +185,7 @@ Live classification runs on a background worker so SSE ingestion and `/api/displ
 
 ### License notice
 
-BirdNET v2.4 weights are **CC BY-NC-SA 4.0**. When Call Type is used, keep this attribution:
+BirdNET v2.4 weights are **CC BY-NC-SA 4.0**. The default ONNX backbone file is redistributed on Hugging Face as **CC BY-NC 4.0**. Non-commercial terms apply to the model either way. When Call Type is used, keep this attribution:
 
 > Powered by BirdNET  
 > K. Lisa Yang Center for Conservation Bioacoustics at the Cornell Lab of Ornithology / Chemnitz University of Technology  
@@ -224,9 +225,10 @@ Environment overrides: `CALL_TYPE_ENABLED`, `CALL_TYPE_MIN_CONFIDENCE`, `CALL_TY
 - Optional LRU cache is size-capped for SD cards and eMMC.
 - Xeno-canto and Wikimedia clips are filtered to licenses that allow the needed edits. No-Derivatives (ND) recordings are rejected.
 - Every kept reference clip keeps recordist / author, source ID, and license on screen.
+- Wikipedia and Wikimedia Commons photos are accepted only under CC0 / public domain, CC BY, CC BY-SA, CC BY-NC, or CC BY-NC-SA. The overlay shows author and license.
 - Optional Call Type never ships model weights in this repository or in the container image.
 
-See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for upstream licenses and compliance notes.
+See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for upstream licenses and compliance notes, [SECURITY.md](SECURITY.md) for reporting, and [CONTRIBUTING.md](CONTRIBUTING.md) for development notes.
 
 ## Roadmap
 
