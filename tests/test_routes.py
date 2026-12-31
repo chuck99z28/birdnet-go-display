@@ -35,6 +35,13 @@ def test_display_route_renders_live_shell(client: TestClient) -> None:
     assert 'id="call_type_model_url"' in admin.text
     assert 'id="rebuild-call-type"' in admin.text
     assert 'id="match_song_to_call_type"' in admin.text
+    assert 'type="password"' not in admin.text
+    assert 'id="birdnet_api_value"' in admin.text
+    assert 'id="xenocanto_api_value"' in admin.text
+    assert 'id="clear-birdnet-api"' in admin.text
+    assert 'id="clear-xenocanto-api"' in admin.text
+    assert "data-1p-ignore" in admin.text
+    assert 'data-lpignore="true"' in admin.text
 
 
 def test_admin_route_renders_settings(client: TestClient) -> None:
@@ -44,6 +51,9 @@ def test_admin_route_renders_settings(client: TestClient) -> None:
     assert "admin" in body
     assert "birdnet-go" in body
     assert "test connection" in body
+    assert 'type="password"' not in response.text
+    assert "clear saved token" in body
+    assert "clear saved key" in body
 
 
 def test_ingress_injects_base_href(client: TestClient) -> None:

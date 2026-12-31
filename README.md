@@ -134,14 +134,16 @@ See [birdnet-go-display/DOCS.md](birdnet-go-display/DOCS.md) for the App wrapper
 Open `/admin` and set at least:
 
 1. **BirdNET-Go URL** — for example `http://birdnet-go.local:8080`. Use **Test Connection** to confirm the sidecar can reach it.
-2. **Optional API token** — only if your BirdNET-Go instance requires one.
+2. **Optional API token** — only if your BirdNET-Go instance requires one. Leave the field blank to keep a saved token, or use **Clear saved token** to remove it.
 3. **Demo Mode** — leave off for a live wall; turn on if you want fictional sample cards first.
 4. **Bird Tile Size** — `small`, `medium`, or `large` (default `large`).
 5. **Default source name** — leave blank to hide a missing mic label, or fill in a household name such as `Garden mic` when BirdNET-Go does not send `source` / `mic` / `node`.
-6. **Xeno-canto API key** — optional, but it improves reference-song coverage and Call Type / call-type song coverage.
+6. **Xeno-canto API key** — optional, but it improves reference-song coverage and Call Type / call-type song coverage. Leave the field blank to keep a saved key, or use **Clear saved key** to remove it.
 7. Save settings.
 
 Other useful knobs: display title (default `birdnet-go-display`), confidence floor, quiet hours, song cooldown / gap / volume, cache cap, layout density, Now-window seconds, and Rare-return months.
+
+If a browser password manager fills the BirdNET-Go API token or Xeno-canto API key with a generated password, ignore that suggestion, paste the real value, and save. If a wrong value was already stored, use **Clear saved token** or **Clear saved key**, then paste the correct value.
 
 ### Local development
 
