@@ -12,7 +12,7 @@
     "rare_return_months",
     "cache_max_mb", "default_source_name", "call_type_model_url",
   ];
-  var checks = ["demo_mode", "clock_24h", "call_type_enabled"];
+  var checks = ["demo_mode", "clock_24h", "call_type_enabled", "match_song_to_call_type"];
   var pollTimer = 0;
 
   function namesToText(map) {
@@ -81,8 +81,14 @@
         "Cache " + Math.round((disk.cache_bytes || 0) / 1048576) + " MB · photos " +
         Math.round((disk.photo_bytes || 0) / 1048576) + " MB · cap " + (disk.cache_max_mb || 0) + " MB";
       var songs = payload.songs || {};
+      var counts = songs.call_type_counts || {};
       document.getElementById("song-status").textContent =
-        (songs.clip_count || 0) + " clips · " + (songs.species_count || 0) + " species in the library";
+        (songs.clip_count || 0) + " clips · " + (songs.species_count || 0) + " species in the library" +
+        " · Song " + (counts.Song || 0) +
+        " · Call " + (counts.Call || 0) +
+        " · Alarm " + (counts.Alarm || 0) +
+        " · Flight Call " + (counts["Flight Call"] || 0) +
+        " · untyped " + (counts.untyped || 0);
       renderCallType(payload);
     });
   }

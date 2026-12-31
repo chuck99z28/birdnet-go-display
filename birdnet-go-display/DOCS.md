@@ -10,7 +10,9 @@ through Ingress. No custom Lovelace card is required.
 3. Open **Bird Display** from the sidebar.
 4. Use `/admin` (also available through Ingress) to set the BirdNET-Go URL,
    optional API token, optional Xeno-canto key, tile size, and optional default
-   source name. Call Type stays off unless you enable it.
+   source name. Call Type stays off unless you enable it. When Call Type is on,
+   reference songs can match the detection's Song / Call / Alarm / Flight Call
+   label unless **Match reference songs to call type** is turned off.
 
 The App stores settings and caches under `/data`. The default BirdNET-Go
 address is `http://birdnet-go.local:8080`.

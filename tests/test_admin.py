@@ -11,6 +11,10 @@ def test_admin_config_round_trip(client: TestClient) -> None:
     initial = client.get("/api/admin/config")
     assert initial.status_code == 200
     assert initial.json()["config"]["call_type_enabled"] is False
+    assert initial.json()["config"]["match_song_to_call_type"] is True
+    songs = initial.json()["songs"]
+    assert "call_type_counts" in songs
+    assert set(songs["call_type_counts"]) >= {"Song", "Call", "Alarm", "Flight Call", "untyped"}
 
     saved = client.post(
         "/api/admin/config",

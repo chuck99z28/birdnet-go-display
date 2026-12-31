@@ -7,7 +7,7 @@ from datetime import datetime, time
 from typing import Any
 
 from birdnet_go_display.models import utcnow
-from birdnet_go_display.songs import SongClip
+from birdnet_go_display.songs import SongClip, now_playing_label
 
 
 @dataclass(slots=True)
@@ -16,6 +16,8 @@ class QueueItem:
     common_name: str
     enqueued_at: datetime
     clip: SongClip | None = None
+    detection_id: str = ""
+    call_type: str = ""
 
 
 class PlaybackScheduler:
@@ -35,6 +37,8 @@ class PlaybackScheduler:
         max_queue: int,
         cooldown_seconds: int,
         now: datetime | None = None,
+        detection_id: str = "",
+        call_type: str = "",
     ) -> bool:
         current = now or utcnow()
         if any(item.scientific_name == scientific_name for item in self.queue):
@@ -51,6 +55,8 @@ class PlaybackScheduler:
                 scientific_name=scientific_name,
                 common_name=common_name,
                 enqueued_at=current,
+                detection_id=str(detection_id or ""),
+                call_type=str(call_type or ""),
             )
         )
         return True
@@ -98,7 +104,7 @@ class PlaybackScheduler:
         if not self.queue:
             return None
         item = self.queue.pop(0)
-        item.clip = pick_clip(item.scientific_name)
+        item.clip = pick_clip(item.scientific_name, item.call_type)
         if item.clip is None:
             return None
         self.current = item
@@ -120,17 +126,25 @@ class PlaybackScheduler:
     def snapshot(self) -> dict[str, Any]:
         playing = None
         if self.current and self.current.clip:
+            clip_type = self.current.clip.call_type or self.current.call_type
             playing = {
                 "scientific_name": self.current.scientific_name,
                 "common_name": self.current.common_name,
                 "clip": self.current.clip.to_dict(),
                 "attribution": self.current.clip.attribution_line(),
                 "url": f"api/songs/file/{self.current.clip.filename}",
+                "call_type": clip_type,
+                "now_playing": now_playing_label(self.current.common_name, clip_type),
             }
         return {
             "playing": playing,
             "queue": [
-                {"scientific_name": item.scientific_name, "common_name": item.common_name}
+                {
+                    "scientific_name": item.scientific_name,
+                    "common_name": item.common_name,
+                    "detection_id": item.detection_id,
+                    "call_type": item.call_type,
+                }
                 for item in self.queue
             ],
             "paused_for_clip": self.paused_for_clip,

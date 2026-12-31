@@ -47,6 +47,7 @@ def _wav_bytes(seconds: float = 3.0, freq: float = 2200.0) -> bytes:
 def test_call_type_off_by_default(client: TestClient) -> None:
     payload = client.get("/api/admin/config").json()
     assert payload["config"]["call_type_enabled"] is False
+    assert payload["config"]["match_song_to_call_type"] is True
     assert payload["call_type"]["enabled"] is False
     snapshot = client.get("/api/display").json()
     cards = snapshot["recent"]

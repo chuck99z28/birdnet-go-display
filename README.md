@@ -18,6 +18,8 @@ BirdNET-Go already listens to a backyard microphone or RTSP stream and identifie
 - A Demo Mode with fictional sample detections for previewing the UI without a live BirdNET-Go server
 - An optional local Call Type classifier (Song / Call / Alarm / Flight Call), **off by default**
 
+> **LAN only.** `/admin` has no password. Keep the display (port 8090 and `/admin`) on your home network / LAN. Never expose it to the internet: no port-forward, and no public reverse proxy unless you put your own authentication in front.
+
 ## How the pieces fit together
 
 ![End-to-end architecture flow](docs/architecture.svg)
@@ -74,6 +76,13 @@ When a new species appears, the sidecar looks up a short, license-safe reference
 - **No-Derivatives (ND)** recordings are never downloaded. Allowed families are CC0 / public domain, CC BY, CC BY-SA, CC BY-NC, and CC BY-NC-SA.
 - Every kept clip keeps recordist / author, source ID, and license on screen.
 - Species photos from Wikipedia / Wikimedia Commons keep author and license on the tap-to-hear overlay.
+- By default the player picks a random cached clip for that species and skips the clip that just played.
+
+When optional **Call Type** is on, `/admin` can also **Match reference songs to call type** (on by default). Playback then prefers a cached clip of the same type as the detection (`Song`, `Call`, `Alarm`, or `Flight Call`), still skipping an immediate repeat when more than one match exists. If that type is missing, it falls back to a `Song` clip, then an untyped clip, then any remaining clip. Unknown or blank call types keep the random picker. Matching needs Call Type enabled; with Call Type off, song choice stays random.
+
+To make matching useful, a Call Type library refresh tries to keep at least one cached clip per available type. Xeno-canto uses each recording's `type` field when an API key is set. Wikimedia Commons infers type from title and description keywords such as `alarm`, `call`, `flight call`, and `song`, and leaves the type blank when the wording is unclear. Existing license, length, loudness, and cache rules still apply, and already-cached files are reused.
+
+The Sound pill and now-playing line include the clip type when it is known, for example `Carolina Wren, alarm call`. `/admin` shows per-type reference counts in the song library status.
 
 Playback respects quiet hours, a per-species cooldown, a gap between clips, a maximum queue depth, and clip expiry. Those knobs live in `/admin`.
 
@@ -98,6 +107,8 @@ Then open:
 - Display: [http://your-host:8090](http://your-host:8090)
 - Admin: [http://your-host:8090/admin](http://your-host:8090/admin)
 - Health: [http://your-host:8090/health](http://your-host:8090/health)
+
+`/admin` has no password. Use these URLs on your home network / LAN only. Do not port-forward 8090 or put a public reverse proxy in front unless that proxy has your own authentication.
 
 `docker-compose.example.yml` mounts a named `/data` volume and sets:
 
@@ -127,7 +138,7 @@ Open `/admin` and set at least:
 3. **Demo Mode** — leave off for a live wall; turn on if you want fictional sample cards first.
 4. **Bird Tile Size** — `small`, `medium`, or `large` (default `large`).
 5. **Default source name** — leave blank to hide a missing mic label, or fill in a household name such as `Garden mic` when BirdNET-Go does not send `source` / `mic` / `node`.
-6. **Xeno-canto API key** — optional, but it improves reference-song coverage and Call Type reference coverage.
+6. **Xeno-canto API key** — optional, but it improves reference-song coverage and Call Type / call-type song coverage.
 7. Save settings.
 
 Other useful knobs: display title (default `birdnet-go-display`), confidence floor, quiet hours, song cooldown / gap / volume, cache cap, layout density, Now-window seconds, and Rare-return months.
@@ -159,6 +170,8 @@ BirdNET-Go already names the species. Call Type adds a second, local label for t
 - **Flight Call**
 
 When the latest clip is classified as **Alarm**, the card uses the highest-priority flashing red Alarm border (`Alarm > Playing > Now > First-ever / Rare`).
+
+Call Type can also steer reference-song playback. With **Match reference songs to call type** left on, the player prefers a cached clip of the same type as the detection. Turn that toggle off in `/admin` if you want Call Type labels without changing which canned song plays. Matching stays inactive while Call Type is off.
 
 Demo Mode still shows Song / Alarm sample labels when Call Type is enabled, without downloading the real model.
 
@@ -227,6 +240,7 @@ Environment overrides: `CALL_TYPE_ENABLED`, `CALL_TYPE_MIN_CONFIDENCE`, `CALL_TY
 - Every kept reference clip keeps recordist / author, source ID, and license on screen.
 - Wikipedia and Wikimedia Commons photos are accepted only under CC0 / public domain, CC BY, CC BY-SA, CC BY-NC, or CC BY-NC-SA. The overlay shows author and license.
 - Optional Call Type never ships model weights in this repository or in the container image.
+- `/admin` has no password. Keep port 8090 and `/admin` on your home network / LAN only, and never expose them to the internet (no port-forward, no public reverse proxy without your own auth in front).
 
 See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for upstream licenses and compliance notes, [SECURITY.md](SECURITY.md) for reporting, and [CONTRIBUTING.md](CONTRIBUTING.md) for development notes.
 
