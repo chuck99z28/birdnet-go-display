@@ -1,5 +1,5 @@
 name: Bird Display
-version: "0.2.0-dev"
+version: "1.0.0"
 slug: birdnet_go_display
 description: Family-room wall display and reference-song player for BirdNET-Go
 url: https://github.com/chuck99z28/birdnet-go-display

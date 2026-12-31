@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "birdnet-go-display"
-version = "0.2.0.dev0"
+version = "1.0.0"
 description = "Family-friendly living-room wall display and reference-song player sidecar for BirdNET-Go"
 readme = "README.md"
 license = { text = "MIT" }
@@ -12,7 +12,7 @@ requires-python = ">=3.12"
 authors = [{ name = "birdnet-go-display contributors" }]
 keywords = ["birdnet", "birdnet-go", "birds", "display", "home-assistant"]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
+  "Development Status :: 5 - Production/Stable",
   "Environment :: Web Environment",
   "Framework :: FastAPI",
   "Intended Audience :: End Users/Desktop",

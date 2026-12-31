@@ -205,7 +205,7 @@ The index is built in the background from:
 
 - already-cached reference songs in `/data/audio/manifest.json` that have a usable call-type label
 - Xeno-canto v3 recordings labeled `song`, `call`, `alarm call`, and `flight call`, when an API key is configured (ND licenses skipped, a few clips per type)
-- Wikimedia Commons labeled audio as a no-key fallback, using the project User-Agent `birdnet_go_display/0.2 (https://github.com/chuck99z28/birdnet-go-display)`
+- Wikimedia Commons labeled audio as a no-key fallback, using the project User-Agent `birdnet_go_display/1.0.0 (https://github.com/chuck99z28/birdnet-go-display)`
 
 Live classification runs on a background worker so SSE ingestion and `/api/display` stay fast. Results are cached by detection ID.
 

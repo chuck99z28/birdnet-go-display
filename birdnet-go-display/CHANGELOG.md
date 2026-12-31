@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+- First public release of the family-room BirdNET-Go display.
+
 ## 0.2.0-dev
 
 - Live display, admin settings, Ingress support, and optional Call Type toggle.
