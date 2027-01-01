@@ -209,6 +209,16 @@ The index is built in the background from:
 
 Live classification runs on a background worker so SSE ingestion and `/api/display` stay fast. Results are cached by detection ID.
 
+<img width="4032" height="3024" alt="IMG_1302" src="https://github.com/user-attachments/assets/981013c6-154f-49b8-822e-9072e077459c" />
+
+https://github.com/user-attachments/assets/2a298e9e-45f5-4e99-a2b6-7744f5736ad5
+
+
+https://github.com/user-attachments/assets/a9be20c7-f008-42c7-a84a-f32794c3ecea
+
+
+
+
 ### License notice
 
 BirdNET v2.4 weights are **CC BY-NC-SA 4.0**. The default ONNX backbone file is redistributed on Hugging Face as **CC BY-NC 4.0**. Non-commercial terms apply to the model either way. When Call Type is used, keep this attribution:
@@ -271,3 +281,4 @@ See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for upstream licenses and
 ## License
 
 MIT License. Copyright (c) 2026 birdnet-go-display contributors. See [LICENSE](LICENSE).
+
